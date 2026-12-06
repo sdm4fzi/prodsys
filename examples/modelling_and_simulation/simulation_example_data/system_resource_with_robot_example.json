@@ -5,6 +5,7 @@
         {
             "ID": "tm_agv",
             "description": "",
+            "meta": null,
             "speed": 60.0,
             "reaction_time": 0.1,
             "metric": "manhattan"
@@ -12,6 +13,7 @@
         {
             "ID": "tm_machine1",
             "description": "",
+            "meta": null,
             "distribution_function": "normal",
             "location": 1.8,
             "scale": 0.2,
@@ -20,6 +22,7 @@
         {
             "ID": "tm_machine2",
             "description": "",
+            "meta": null,
             "distribution_function": "normal",
             "location": 2.2,
             "scale": 0.7,
@@ -28,6 +31,7 @@
         {
             "ID": "tm_machine3",
             "description": "",
+            "meta": null,
             "distribution_function": "normal",
             "location": 2.0,
             "scale": 0.5,
@@ -36,6 +40,7 @@
         {
             "ID": "tm_arrival",
             "description": "",
+            "meta": null,
             "distribution_function": "exponential",
             "location": 2.5,
             "scale": 0.0,
@@ -47,6 +52,7 @@
         {
             "ID": "product_process_model",
             "description": "",
+            "meta": null,
             "type": "ProcessModels",
             "adjacency_matrix": {
                 "machine3_process": [
@@ -54,11 +60,13 @@
                 ],
                 "cell_process_model": []
             },
-            "dependency_ids": []
+            "dependency_ids": [],
+            "resource_variants": {}
         },
         {
             "ID": "agv_transport",
             "description": "",
+            "meta": null,
             "time_model_id": "tm_agv",
             "dependency_ids": [],
             "type": "TransportProcesses",
@@ -69,6 +77,7 @@
         {
             "ID": "machine1_process",
             "description": "",
+            "meta": null,
             "time_model_id": "tm_machine1",
             "dependency_ids": [],
             "type": "ProductionProcesses",
@@ -77,6 +86,7 @@
         {
             "ID": "machine2_process",
             "description": "",
+            "meta": null,
             "time_model_id": "tm_machine2",
             "dependency_ids": [],
             "type": "ProductionProcesses",
@@ -85,6 +95,7 @@
         {
             "ID": "machine3_process",
             "description": "",
+            "meta": null,
             "time_model_id": "tm_machine3",
             "dependency_ids": [],
             "type": "ProductionProcesses",
@@ -93,6 +104,7 @@
         {
             "ID": "cell_process_model",
             "description": "",
+            "meta": null,
             "type": "ProcessModels",
             "adjacency_matrix": {
                 "machine1_process": [
@@ -100,13 +112,15 @@
                 ],
                 "machine2_process": []
             },
-            "dependency_ids": []
+            "dependency_ids": [],
+            "resource_variants": {}
         }
     ],
     "port_data": [
         {
             "ID": "source_default_output_queue",
             "description": "",
+            "meta": null,
             "capacity": 0.0,
             "location": [
                 0.0,
@@ -114,11 +128,13 @@
             ],
             "interface_type": "output",
             "port_type": "queue",
-            "dependency_ids": []
+            "dependency_ids": [],
+            "lot_slots": null
         },
         {
             "ID": "sink_default_input_queue",
             "description": "",
+            "meta": null,
             "capacity": 0.0,
             "location": [
                 20.0,
@@ -126,11 +142,13 @@
             ],
             "interface_type": "input",
             "port_type": "queue",
-            "dependency_ids": []
+            "dependency_ids": [],
+            "lot_slots": null
         },
         {
             "ID": "machine1_default_queue",
             "description": "Default queue of machine1",
+            "meta": null,
             "capacity": 0.0,
             "location": [
                 12.0,
@@ -138,11 +156,13 @@
             ],
             "interface_type": "input_output",
             "port_type": "queue",
-            "dependency_ids": []
+            "dependency_ids": [],
+            "lot_slots": null
         },
         {
             "ID": "machine2_default_queue",
             "description": "Default queue of machine2",
+            "meta": null,
             "capacity": 0.0,
             "location": [
                 12.0,
@@ -150,11 +170,13 @@
             ],
             "interface_type": "input_output",
             "port_type": "queue",
-            "dependency_ids": []
+            "dependency_ids": [],
+            "lot_slots": null
         },
         {
             "ID": "machine3_default_queue",
             "description": "Default queue of machine3",
+            "meta": null,
             "capacity": 0.0,
             "location": [
                 12.0,
@@ -162,11 +184,13 @@
             ],
             "interface_type": "input_output",
             "port_type": "queue",
-            "dependency_ids": []
+            "dependency_ids": [],
+            "lot_slots": null
         },
         {
             "ID": "manufacturing_cell_default_queue",
             "description": "Default queue of manufacturing_cell",
+            "meta": null,
             "capacity": 0.0,
             "location": [
                 10.0,
@@ -174,7 +198,8 @@
             ],
             "interface_type": "input_output",
             "port_type": "queue",
-            "dependency_ids": []
+            "dependency_ids": [],
+            "lot_slots": null
         }
     ],
     "node_data": [],
@@ -186,6 +211,7 @@
             ],
             "ID": "robot",
             "description": "",
+            "meta": null,
             "resource_type": "resource",
             "process_ids": [
                 "agv_transport"
@@ -210,6 +236,7 @@
             ],
             "ID": "machine1",
             "description": "",
+            "meta": null,
             "resource_type": "resource",
             "process_ids": [
                 "machine1_process"
@@ -236,6 +263,7 @@
             ],
             "ID": "machine2",
             "description": "",
+            "meta": null,
             "resource_type": "resource",
             "process_ids": [
                 "machine2_process"
@@ -262,6 +290,7 @@
             ],
             "ID": "machine3",
             "description": "",
+            "meta": null,
             "resource_type": "resource",
             "process_ids": [
                 "machine3_process"
@@ -288,6 +317,7 @@
             ],
             "ID": "manufacturing_cell",
             "description": "",
+            "meta": null,
             "resource_type": "system",
             "process_ids": [
                 "cell_process_model"
@@ -314,6 +344,7 @@
             ],
             "ID": "agv",
             "description": "",
+            "meta": null,
             "resource_type": "resource",
             "process_ids": [
                 "agv_transport"
@@ -336,6 +367,7 @@
         {
             "ID": "product",
             "description": "",
+            "meta": null,
             "type": "product",
             "transport_process": "agv_transport",
             "processes": {
@@ -346,7 +378,8 @@
             },
             "dependency_ids": [],
             "routing_heuristic": null,
-            "becomes_consumable": false
+            "becomes_consumable": false,
+            "product_meta": null
         }
     ],
     "sink_data": [
@@ -357,6 +390,7 @@
             ],
             "ID": "sink",
             "description": "",
+            "meta": null,
             "product_type": "product",
             "ports": [
                 "sink_default_input_queue"
@@ -371,6 +405,7 @@
             ],
             "ID": "source",
             "description": "",
+            "meta": null,
             "product_type": "product",
             "time_model_id": "tm_arrival",
             "routing_heuristic": "random",

@@ -5,6 +5,7 @@
         {
             "ID": "ftmp1",
             "description": "process 1 time model",
+            "meta": null,
             "distribution_function": "normal",
             "location": 0.833,
             "scale": 0.0833,
@@ -13,6 +14,7 @@
         {
             "ID": "ftmp2",
             "description": "process 2 time model",
+            "meta": null,
             "distribution_function": "normal",
             "location": 4.167,
             "scale": 0.4167,
@@ -21,6 +23,7 @@
         {
             "ID": "ftm1",
             "description": "inter-arrival time model",
+            "meta": null,
             "distribution_function": "exponential",
             "location": 10.05,
             "scale": 0.0,
@@ -29,6 +32,7 @@
         {
             "ID": "md1",
             "description": "Conveyor travel time model",
+            "meta": null,
             "speed": 60.0,
             "reaction_time": 0.033,
             "metric": "manhattan"
@@ -39,6 +43,7 @@
         {
             "ID": "P1",
             "description": "Process 1",
+            "meta": null,
             "time_model_id": "ftmp1",
             "dependency_ids": [],
             "type": "ProductionProcesses",
@@ -47,6 +52,7 @@
         {
             "ID": "P2",
             "description": "Process 2",
+            "meta": null,
             "time_model_id": "ftmp2",
             "dependency_ids": [],
             "type": "ProductionProcesses",
@@ -55,6 +61,7 @@
         {
             "ID": "TP1",
             "description": "Conveyor transport process",
+            "meta": null,
             "time_model_id": "md1",
             "dependency_ids": [],
             "type": "LinkTransportProcesses",
@@ -1082,6 +1089,7 @@
         {
             "ID": "R1_default_queue",
             "description": "Default queue of R1",
+            "meta": null,
             "capacity": 0.0,
             "location": [
                 -75.0,
@@ -1089,11 +1097,13 @@
             ],
             "interface_type": "input_output",
             "port_type": "queue",
-            "dependency_ids": []
+            "dependency_ids": [],
+            "lot_slots": null
         },
         {
             "ID": "R2_default_queue",
             "description": "Default queue of R2",
+            "meta": null,
             "capacity": 0.0,
             "location": [
                 25.0,
@@ -1101,11 +1111,13 @@
             ],
             "interface_type": "input_output",
             "port_type": "queue",
-            "dependency_ids": []
+            "dependency_ids": [],
+            "lot_slots": null
         },
         {
             "ID": "K1_default_input_queue",
             "description": "Default input queue of K1",
+            "meta": null,
             "capacity": 0.0,
             "location": [
                 150.0,
@@ -1113,11 +1125,13 @@
             ],
             "interface_type": "input",
             "port_type": "queue",
-            "dependency_ids": []
+            "dependency_ids": [],
+            "lot_slots": null
         },
         {
             "ID": "S1_default_output_queue",
             "description": "Default output queue of S1",
+            "meta": null,
             "capacity": 0.0,
             "location": [
                 -150.0,
@@ -1125,7 +1139,8 @@
             ],
             "interface_type": "output",
             "port_type": "queue",
-            "dependency_ids": []
+            "dependency_ids": [],
+            "lot_slots": null
         }
     ],
     "node_data": [
@@ -1135,7 +1150,8 @@
                 -65.0
             ],
             "ID": "node_6",
-            "description": ""
+            "description": "",
+            "meta": null
         },
         {
             "location": [
@@ -1143,7 +1159,8 @@
                 -35.0
             ],
             "ID": "node_7",
-            "description": ""
+            "description": "",
+            "meta": null
         },
         {
             "location": [
@@ -1151,7 +1168,8 @@
                 -175.0
             ],
             "ID": "node_8",
-            "description": ""
+            "description": "",
+            "meta": null
         },
         {
             "location": [
@@ -1159,7 +1177,8 @@
                 -175.0
             ],
             "ID": "node_9",
-            "description": ""
+            "description": "",
+            "meta": null
         },
         {
             "location": [
@@ -1167,7 +1186,8 @@
                 -175.0
             ],
             "ID": "node_10",
-            "description": ""
+            "description": "",
+            "meta": null
         },
         {
             "location": [
@@ -1175,7 +1195,8 @@
                 -175.0
             ],
             "ID": "node_11",
-            "description": ""
+            "description": "",
+            "meta": null
         },
         {
             "location": [
@@ -1183,7 +1204,8 @@
                 -175.0
             ],
             "ID": "node_12",
-            "description": ""
+            "description": "",
+            "meta": null
         },
         {
             "location": [
@@ -1191,7 +1213,8 @@
                 -175.0
             ],
             "ID": "node_13",
-            "description": ""
+            "description": "",
+            "meta": null
         },
         {
             "location": [
@@ -1199,7 +1222,8 @@
                 -175.0
             ],
             "ID": "node_14",
-            "description": ""
+            "description": "",
+            "meta": null
         },
         {
             "location": [
@@ -1207,7 +1231,8 @@
                 -175.0
             ],
             "ID": "node_15",
-            "description": ""
+            "description": "",
+            "meta": null
         },
         {
             "location": [
@@ -1215,7 +1240,8 @@
                 -175.0
             ],
             "ID": "node_16",
-            "description": ""
+            "description": "",
+            "meta": null
         },
         {
             "location": [
@@ -1223,7 +1249,8 @@
                 -175.0
             ],
             "ID": "node_17",
-            "description": ""
+            "description": "",
+            "meta": null
         },
         {
             "location": [
@@ -1231,7 +1258,8 @@
                 -175.0
             ],
             "ID": "node_18",
-            "description": ""
+            "description": "",
+            "meta": null
         },
         {
             "location": [
@@ -1239,7 +1267,8 @@
                 -175.0
             ],
             "ID": "node_19",
-            "description": ""
+            "description": "",
+            "meta": null
         },
         {
             "location": [
@@ -1247,7 +1276,8 @@
                 -175.0
             ],
             "ID": "node_20",
-            "description": ""
+            "description": "",
+            "meta": null
         },
         {
             "location": [
@@ -1255,7 +1285,8 @@
                 -142.0
             ],
             "ID": "node_21",
-            "description": ""
+            "description": "",
+            "meta": null
         },
         {
             "location": [
@@ -1263,7 +1294,8 @@
                 -110.0
             ],
             "ID": "node_22",
-            "description": ""
+            "description": "",
+            "meta": null
         },
         {
             "location": [
@@ -1271,7 +1303,8 @@
                 -77.0
             ],
             "ID": "node_23",
-            "description": ""
+            "description": "",
+            "meta": null
         },
         {
             "location": [
@@ -1279,7 +1312,8 @@
                 -45.0
             ],
             "ID": "node_24",
-            "description": ""
+            "description": "",
+            "meta": null
         },
         {
             "location": [
@@ -1287,7 +1321,8 @@
                 -12.0
             ],
             "ID": "node_25",
-            "description": ""
+            "description": "",
+            "meta": null
         },
         {
             "location": [
@@ -1295,7 +1330,8 @@
                 20.0
             ],
             "ID": "node_26",
-            "description": ""
+            "description": "",
+            "meta": null
         },
         {
             "location": [
@@ -1303,7 +1339,8 @@
                 52.0
             ],
             "ID": "node_27",
-            "description": ""
+            "description": "",
+            "meta": null
         },
         {
             "location": [
@@ -1311,7 +1348,8 @@
                 85.0
             ],
             "ID": "node_28",
-            "description": ""
+            "description": "",
+            "meta": null
         },
         {
             "location": [
@@ -1319,7 +1357,8 @@
                 117.0
             ],
             "ID": "node_29",
-            "description": ""
+            "description": "",
+            "meta": null
         },
         {
             "location": [
@@ -1327,7 +1366,8 @@
                 150.0
             ],
             "ID": "node_30",
-            "description": ""
+            "description": "",
+            "meta": null
         },
         {
             "location": [
@@ -1335,7 +1375,8 @@
                 150.0
             ],
             "ID": "node_31",
-            "description": ""
+            "description": "",
+            "meta": null
         },
         {
             "location": [
@@ -1343,7 +1384,8 @@
                 150.0
             ],
             "ID": "node_32",
-            "description": ""
+            "description": "",
+            "meta": null
         },
         {
             "location": [
@@ -1351,7 +1393,8 @@
                 150.0
             ],
             "ID": "node_33",
-            "description": ""
+            "description": "",
+            "meta": null
         },
         {
             "location": [
@@ -1359,7 +1402,8 @@
                 150.0
             ],
             "ID": "node_34",
-            "description": ""
+            "description": "",
+            "meta": null
         },
         {
             "location": [
@@ -1367,7 +1411,8 @@
                 150.0
             ],
             "ID": "node_35",
-            "description": ""
+            "description": "",
+            "meta": null
         },
         {
             "location": [
@@ -1375,7 +1420,8 @@
                 150.0
             ],
             "ID": "node_36",
-            "description": ""
+            "description": "",
+            "meta": null
         },
         {
             "location": [
@@ -1383,7 +1429,8 @@
                 150.0
             ],
             "ID": "node_37",
-            "description": ""
+            "description": "",
+            "meta": null
         },
         {
             "location": [
@@ -1391,7 +1438,8 @@
                 150.0
             ],
             "ID": "node_38",
-            "description": ""
+            "description": "",
+            "meta": null
         },
         {
             "location": [
@@ -1399,7 +1447,8 @@
                 150.0
             ],
             "ID": "node_39",
-            "description": ""
+            "description": "",
+            "meta": null
         },
         {
             "location": [
@@ -1407,7 +1456,8 @@
                 150.0
             ],
             "ID": "node_40",
-            "description": ""
+            "description": "",
+            "meta": null
         },
         {
             "location": [
@@ -1415,7 +1465,8 @@
                 150.0
             ],
             "ID": "node_41",
-            "description": ""
+            "description": "",
+            "meta": null
         },
         {
             "location": [
@@ -1423,7 +1474,8 @@
                 150.0
             ],
             "ID": "node_42",
-            "description": ""
+            "description": "",
+            "meta": null
         },
         {
             "location": [
@@ -1431,7 +1483,8 @@
                 117.0
             ],
             "ID": "node_43",
-            "description": ""
+            "description": "",
+            "meta": null
         },
         {
             "location": [
@@ -1439,7 +1492,8 @@
                 85.0
             ],
             "ID": "node_44",
-            "description": ""
+            "description": "",
+            "meta": null
         },
         {
             "location": [
@@ -1447,7 +1501,8 @@
                 52.0
             ],
             "ID": "node_45",
-            "description": ""
+            "description": "",
+            "meta": null
         },
         {
             "location": [
@@ -1455,7 +1510,8 @@
                 20.0
             ],
             "ID": "node_46",
-            "description": ""
+            "description": "",
+            "meta": null
         },
         {
             "location": [
@@ -1463,7 +1519,8 @@
                 -12.0
             ],
             "ID": "node_47",
-            "description": ""
+            "description": "",
+            "meta": null
         },
         {
             "location": [
@@ -1471,7 +1528,8 @@
                 -45.0
             ],
             "ID": "node_48",
-            "description": ""
+            "description": "",
+            "meta": null
         },
         {
             "location": [
@@ -1479,7 +1537,8 @@
                 -77.0
             ],
             "ID": "node_49",
-            "description": ""
+            "description": "",
+            "meta": null
         },
         {
             "location": [
@@ -1487,7 +1546,8 @@
                 -110.0
             ],
             "ID": "node_50",
-            "description": ""
+            "description": "",
+            "meta": null
         },
         {
             "location": [
@@ -1495,7 +1555,8 @@
                 -142.0
             ],
             "ID": "node_51",
-            "description": ""
+            "description": "",
+            "meta": null
         },
         {
             "location": [
@@ -1503,7 +1564,8 @@
                 -142.0
             ],
             "ID": "node_52",
-            "description": ""
+            "description": "",
+            "meta": null
         },
         {
             "location": [
@@ -1511,7 +1573,8 @@
                 -45.0
             ],
             "ID": "node_53",
-            "description": ""
+            "description": "",
+            "meta": null
         },
         {
             "location": [
@@ -1519,7 +1582,8 @@
                 -12.0
             ],
             "ID": "node_54",
-            "description": ""
+            "description": "",
+            "meta": null
         },
         {
             "location": [
@@ -1527,7 +1591,8 @@
                 20.0
             ],
             "ID": "node_55",
-            "description": ""
+            "description": "",
+            "meta": null
         },
         {
             "location": [
@@ -1535,7 +1600,8 @@
                 52.0
             ],
             "ID": "node_56",
-            "description": ""
+            "description": "",
+            "meta": null
         },
         {
             "location": [
@@ -1543,7 +1609,8 @@
                 85.0
             ],
             "ID": "node_57",
-            "description": ""
+            "description": "",
+            "meta": null
         },
         {
             "location": [
@@ -1551,7 +1618,8 @@
                 118.0
             ],
             "ID": "node_58",
-            "description": ""
+            "description": "",
+            "meta": null
         },
         {
             "location": [
@@ -1559,7 +1627,8 @@
                 -142.0
             ],
             "ID": "node_59",
-            "description": ""
+            "description": "",
+            "meta": null
         },
         {
             "location": [
@@ -1567,7 +1636,8 @@
                 -45.0
             ],
             "ID": "node_60",
-            "description": ""
+            "description": "",
+            "meta": null
         },
         {
             "location": [
@@ -1575,7 +1645,8 @@
                 -12.0
             ],
             "ID": "node_61",
-            "description": ""
+            "description": "",
+            "meta": null
         },
         {
             "location": [
@@ -1583,7 +1654,8 @@
                 20.0
             ],
             "ID": "node_62",
-            "description": ""
+            "description": "",
+            "meta": null
         },
         {
             "location": [
@@ -1591,7 +1663,8 @@
                 52.0
             ],
             "ID": "node_63",
-            "description": ""
+            "description": "",
+            "meta": null
         },
         {
             "location": [
@@ -1599,7 +1672,8 @@
                 85.0
             ],
             "ID": "node_64",
-            "description": ""
+            "description": "",
+            "meta": null
         },
         {
             "location": [
@@ -1607,7 +1681,8 @@
                 118.0
             ],
             "ID": "node_65",
-            "description": ""
+            "description": "",
+            "meta": null
         },
         {
             "location": [
@@ -1615,7 +1690,8 @@
                 -142.0
             ],
             "ID": "node_66",
-            "description": ""
+            "description": "",
+            "meta": null
         },
         {
             "location": [
@@ -1623,7 +1699,8 @@
                 -45.0
             ],
             "ID": "node_68",
-            "description": ""
+            "description": "",
+            "meta": null
         },
         {
             "location": [
@@ -1631,7 +1708,8 @@
                 -12.0
             ],
             "ID": "node_69",
-            "description": ""
+            "description": "",
+            "meta": null
         },
         {
             "location": [
@@ -1639,7 +1717,8 @@
                 20.0
             ],
             "ID": "node_70",
-            "description": ""
+            "description": "",
+            "meta": null
         },
         {
             "location": [
@@ -1647,7 +1726,8 @@
                 52.0
             ],
             "ID": "node_71",
-            "description": ""
+            "description": "",
+            "meta": null
         },
         {
             "location": [
@@ -1655,7 +1735,8 @@
                 85.0
             ],
             "ID": "node_72",
-            "description": ""
+            "description": "",
+            "meta": null
         },
         {
             "location": [
@@ -1663,7 +1744,8 @@
                 118.0
             ],
             "ID": "node_73",
-            "description": ""
+            "description": "",
+            "meta": null
         },
         {
             "location": [
@@ -1671,7 +1753,8 @@
                 -142.0
             ],
             "ID": "node_74",
-            "description": ""
+            "description": "",
+            "meta": null
         },
         {
             "location": [
@@ -1679,7 +1762,8 @@
                 -12.0
             ],
             "ID": "node_75",
-            "description": ""
+            "description": "",
+            "meta": null
         },
         {
             "location": [
@@ -1687,7 +1771,8 @@
                 20.0
             ],
             "ID": "node_76",
-            "description": ""
+            "description": "",
+            "meta": null
         },
         {
             "location": [
@@ -1695,7 +1780,8 @@
                 52.0
             ],
             "ID": "node_77",
-            "description": ""
+            "description": "",
+            "meta": null
         },
         {
             "location": [
@@ -1703,7 +1789,8 @@
                 85.0
             ],
             "ID": "node_78",
-            "description": ""
+            "description": "",
+            "meta": null
         },
         {
             "location": [
@@ -1711,7 +1798,8 @@
                 118.0
             ],
             "ID": "node_79",
-            "description": ""
+            "description": "",
+            "meta": null
         },
         {
             "location": [
@@ -1719,7 +1807,8 @@
                 -142.0
             ],
             "ID": "node_80",
-            "description": ""
+            "description": "",
+            "meta": null
         },
         {
             "location": [
@@ -1727,7 +1816,8 @@
                 -110.0
             ],
             "ID": "node_81",
-            "description": ""
+            "description": "",
+            "meta": null
         },
         {
             "location": [
@@ -1735,7 +1825,8 @@
                 20.0
             ],
             "ID": "node_82",
-            "description": ""
+            "description": "",
+            "meta": null
         },
         {
             "location": [
@@ -1743,7 +1834,8 @@
                 52.0
             ],
             "ID": "node_83",
-            "description": ""
+            "description": "",
+            "meta": null
         },
         {
             "location": [
@@ -1751,7 +1843,8 @@
                 85.0
             ],
             "ID": "node_84",
-            "description": ""
+            "description": "",
+            "meta": null
         },
         {
             "location": [
@@ -1759,7 +1852,8 @@
                 118.0
             ],
             "ID": "node_85",
-            "description": ""
+            "description": "",
+            "meta": null
         },
         {
             "location": [
@@ -1767,7 +1861,8 @@
                 -142.0
             ],
             "ID": "node_86",
-            "description": ""
+            "description": "",
+            "meta": null
         },
         {
             "location": [
@@ -1775,7 +1870,8 @@
                 -110.0
             ],
             "ID": "node_87",
-            "description": ""
+            "description": "",
+            "meta": null
         },
         {
             "location": [
@@ -1783,7 +1879,8 @@
                 -78.0
             ],
             "ID": "node_88",
-            "description": ""
+            "description": "",
+            "meta": null
         },
         {
             "location": [
@@ -1791,7 +1888,8 @@
                 -12.0
             ],
             "ID": "node_89",
-            "description": ""
+            "description": "",
+            "meta": null
         },
         {
             "location": [
@@ -1799,7 +1897,8 @@
                 85.0
             ],
             "ID": "node_90",
-            "description": ""
+            "description": "",
+            "meta": null
         },
         {
             "location": [
@@ -1807,7 +1906,8 @@
                 118.0
             ],
             "ID": "node_91",
-            "description": ""
+            "description": "",
+            "meta": null
         },
         {
             "location": [
@@ -1815,7 +1915,8 @@
                 -142.0
             ],
             "ID": "node_92",
-            "description": ""
+            "description": "",
+            "meta": null
         },
         {
             "location": [
@@ -1823,7 +1924,8 @@
                 -110.0
             ],
             "ID": "node_93",
-            "description": ""
+            "description": "",
+            "meta": null
         },
         {
             "location": [
@@ -1831,7 +1933,8 @@
                 -12.0
             ],
             "ID": "node_94",
-            "description": ""
+            "description": "",
+            "meta": null
         },
         {
             "location": [
@@ -1839,7 +1942,8 @@
                 20.0
             ],
             "ID": "node_95",
-            "description": ""
+            "description": "",
+            "meta": null
         },
         {
             "location": [
@@ -1847,7 +1951,8 @@
                 85.0
             ],
             "ID": "node_96",
-            "description": ""
+            "description": "",
+            "meta": null
         },
         {
             "location": [
@@ -1855,7 +1960,8 @@
                 118.0
             ],
             "ID": "node_97",
-            "description": ""
+            "description": "",
+            "meta": null
         },
         {
             "location": [
@@ -1863,7 +1969,8 @@
                 -142.0
             ],
             "ID": "node_98",
-            "description": ""
+            "description": "",
+            "meta": null
         },
         {
             "location": [
@@ -1871,7 +1978,8 @@
                 -110.0
             ],
             "ID": "node_99",
-            "description": ""
+            "description": "",
+            "meta": null
         },
         {
             "location": [
@@ -1879,7 +1987,8 @@
                 -78.0
             ],
             "ID": "node_100",
-            "description": ""
+            "description": "",
+            "meta": null
         },
         {
             "location": [
@@ -1887,7 +1996,8 @@
                 -45.0
             ],
             "ID": "node_101",
-            "description": ""
+            "description": "",
+            "meta": null
         },
         {
             "location": [
@@ -1895,7 +2005,8 @@
                 -12.0
             ],
             "ID": "node_102",
-            "description": ""
+            "description": "",
+            "meta": null
         },
         {
             "location": [
@@ -1903,7 +2014,8 @@
                 20.0
             ],
             "ID": "node_103",
-            "description": ""
+            "description": "",
+            "meta": null
         },
         {
             "location": [
@@ -1911,7 +2023,8 @@
                 52.0
             ],
             "ID": "node_104",
-            "description": ""
+            "description": "",
+            "meta": null
         },
         {
             "location": [
@@ -1919,7 +2032,8 @@
                 85.0
             ],
             "ID": "node_105",
-            "description": ""
+            "description": "",
+            "meta": null
         },
         {
             "location": [
@@ -1927,7 +2041,8 @@
                 118.0
             ],
             "ID": "node_106",
-            "description": ""
+            "description": "",
+            "meta": null
         },
         {
             "location": [
@@ -1935,7 +2050,8 @@
                 -142.0
             ],
             "ID": "node_107",
-            "description": ""
+            "description": "",
+            "meta": null
         },
         {
             "location": [
@@ -1943,7 +2059,8 @@
                 -110.0
             ],
             "ID": "node_108",
-            "description": ""
+            "description": "",
+            "meta": null
         },
         {
             "location": [
@@ -1951,7 +2068,8 @@
                 -78.0
             ],
             "ID": "node_109",
-            "description": ""
+            "description": "",
+            "meta": null
         },
         {
             "location": [
@@ -1959,7 +2077,8 @@
                 -45.0
             ],
             "ID": "node_110",
-            "description": ""
+            "description": "",
+            "meta": null
         },
         {
             "location": [
@@ -1967,7 +2086,8 @@
                 -12.0
             ],
             "ID": "node_111",
-            "description": ""
+            "description": "",
+            "meta": null
         },
         {
             "location": [
@@ -1975,7 +2095,8 @@
                 20.0
             ],
             "ID": "node_112",
-            "description": ""
+            "description": "",
+            "meta": null
         },
         {
             "location": [
@@ -1983,7 +2104,8 @@
                 52.0
             ],
             "ID": "node_113",
-            "description": ""
+            "description": "",
+            "meta": null
         },
         {
             "location": [
@@ -1991,7 +2113,8 @@
                 85.0
             ],
             "ID": "node_114",
-            "description": ""
+            "description": "",
+            "meta": null
         },
         {
             "location": [
@@ -1999,7 +2122,8 @@
                 118.0
             ],
             "ID": "node_115",
-            "description": ""
+            "description": "",
+            "meta": null
         },
         {
             "location": [
@@ -2007,7 +2131,8 @@
                 -142.0
             ],
             "ID": "node_116",
-            "description": ""
+            "description": "",
+            "meta": null
         },
         {
             "location": [
@@ -2015,7 +2140,8 @@
                 -110.0
             ],
             "ID": "node_117",
-            "description": ""
+            "description": "",
+            "meta": null
         },
         {
             "location": [
@@ -2023,7 +2149,8 @@
                 -78.0
             ],
             "ID": "node_118",
-            "description": ""
+            "description": "",
+            "meta": null
         },
         {
             "location": [
@@ -2031,7 +2158,8 @@
                 -45.0
             ],
             "ID": "node_119",
-            "description": ""
+            "description": "",
+            "meta": null
         },
         {
             "location": [
@@ -2039,7 +2167,8 @@
                 -12.0
             ],
             "ID": "node_120",
-            "description": ""
+            "description": "",
+            "meta": null
         },
         {
             "location": [
@@ -2047,7 +2176,8 @@
                 20.0
             ],
             "ID": "node_121",
-            "description": ""
+            "description": "",
+            "meta": null
         },
         {
             "location": [
@@ -2055,7 +2185,8 @@
                 52.0
             ],
             "ID": "node_122",
-            "description": ""
+            "description": "",
+            "meta": null
         },
         {
             "location": [
@@ -2063,7 +2194,8 @@
                 -142.0
             ],
             "ID": "node_123",
-            "description": ""
+            "description": "",
+            "meta": null
         },
         {
             "location": [
@@ -2071,7 +2203,8 @@
                 -110.0
             ],
             "ID": "node_124",
-            "description": ""
+            "description": "",
+            "meta": null
         },
         {
             "location": [
@@ -2079,7 +2212,8 @@
                 -78.0
             ],
             "ID": "node_125",
-            "description": ""
+            "description": "",
+            "meta": null
         },
         {
             "location": [
@@ -2087,7 +2221,8 @@
                 -45.0
             ],
             "ID": "node_126",
-            "description": ""
+            "description": "",
+            "meta": null
         },
         {
             "location": [
@@ -2095,7 +2230,8 @@
                 -12.0
             ],
             "ID": "node_127",
-            "description": ""
+            "description": "",
+            "meta": null
         },
         {
             "location": [
@@ -2103,7 +2239,8 @@
                 20.0
             ],
             "ID": "node_128",
-            "description": ""
+            "description": "",
+            "meta": null
         },
         {
             "location": [
@@ -2111,7 +2248,8 @@
                 52.0
             ],
             "ID": "node_129",
-            "description": ""
+            "description": "",
+            "meta": null
         }
     ],
     "resource_data": [
@@ -2122,6 +2260,7 @@
             ],
             "ID": "R1",
             "description": "Machine 1",
+            "meta": null,
             "resource_type": "resource",
             "process_ids": [
                 "P1",
@@ -2153,6 +2292,7 @@
             ],
             "ID": "R2",
             "description": "Machine 2",
+            "meta": null,
             "resource_type": "resource",
             "process_ids": [
                 "P1",
@@ -2184,6 +2324,7 @@
             ],
             "ID": "TR1",
             "description": "Conveyor carrier",
+            "meta": null,
             "resource_type": "resource",
             "process_ids": [
                 "TP1"
@@ -2206,6 +2347,7 @@
         {
             "ID": "Product_1",
             "description": "",
+            "meta": null,
             "type": "Product_1",
             "transport_process": "TP1",
             "processes": {
@@ -2216,7 +2358,8 @@
             },
             "dependency_ids": [],
             "routing_heuristic": null,
-            "becomes_consumable": false
+            "becomes_consumable": false,
+            "product_meta": null
         }
     ],
     "sink_data": [
@@ -2227,6 +2370,7 @@
             ],
             "ID": "K1",
             "description": "Sink 1",
+            "meta": null,
             "product_type": "Product_1",
             "ports": [
                 "K1_default_input_queue"
@@ -2241,6 +2385,7 @@
             ],
             "ID": "S1",
             "description": "Source 1",
+            "meta": null,
             "product_type": "Product_1",
             "time_model_id": "ftm1",
             "routing_heuristic": "shortest_queue",
