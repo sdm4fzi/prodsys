@@ -47,8 +47,8 @@ class Queues:
         """What the queue of a pool is sorted by: the key of its rule, then first come first served."""
         key = self.policy.key(pool)
         by = (lambda d: d.no) if key is None else (lambda d: (key(pool, d, self), d.no))
-        state = (key, pool.mode if key is not None else None)
-        if state != pool.order:  # another rule from now on (a what-if), another mode, or ``resort``
+        state = (key, pool.mode if getattr(key, "by_mode", key is not None) else None)
+        if state != pool.order:  # another rule from now on (a what-if), a mode the key looks at, or ``resort``
             pool.order = state
             for queue in (pool.queue, *pool.lanes.values()):
                 queue.sort(key=by)

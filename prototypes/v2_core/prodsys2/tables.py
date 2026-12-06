@@ -31,7 +31,10 @@ NAMED_ROWS = {  # columns that are a list of such values
 }
 
 
-def _short(names: dict, value):
+LEAST = {"Option.consumes": 2, "Option.produces": 3}  # fields the kernel reads by position: never left out
+
+
+def _short(names: dict, value, least: int = 0):
     if not isinstance(value, dict):
         return tuple(value) if isinstance(value, list) else value
     unknown = [k for k in value if k not in names]
@@ -41,7 +44,7 @@ def _short(names: dict, value):
     missing = [k for k in keys if names[k] is None and k not in value]
     if missing:
         raise ValueError(f"field {missing[0]!r} is missing")
-    last = max(keys.index(k) for k in value)
+    last = max(least - 1, *(keys.index(k) for k in value))
     return tuple(value.get(k, names[k]) for k in keys[: last + 1])
 
 
@@ -50,7 +53,7 @@ def positional(column: str, value):
     if column in NAMED and value:
         return _short(NAMED[column], value)
     if column in NAMED_ROWS and value:
-        return tuple(_short(NAMED_ROWS[column], v) for v in value)
+        return tuple(_short(NAMED_ROWS[column], v, LEAST.get(column, 0)) for v in value)
     return value
 
 

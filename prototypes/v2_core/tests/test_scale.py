@@ -357,3 +357,33 @@ def test_plants_that_once_broke_an_invariant(seed):
     assert audit(sim) == []
     names = [r[5] for r in sim.log if r[2] in ("release", "produce")]
     assert len(names) == len(set(names))
+
+
+def test_a_changeover_sorts_the_queue_again_only_if_the_rule_looks_at_the_mode():
+    """A machine that changes over at every job, 400 jobs waiting: a rule whose value does not depend on
+    the mode (fifo, priority, due date) leaves the queue as it is; found in a v1 example that ran a week
+    in 2.7 s instead of 0.7 s.  Both ways give the same log."""
+    def run(by_mode: bool):
+        asked = [0]
+
+        def key(pool, d, sim):
+            asked[0] += 1
+            return -d.token.priority
+
+        key.by_mode = by_mode
+
+        class Ordered(Policy):
+            def key(self, pool):
+                return key
+
+        sim = Sim([Pool("m", at="a")], [Option("red", (("m",),), Time(1), mode="red"),
+                                         Option("blue", (("m",),), Time(1), mode="blue")],
+                  PLACES, setups={("m", None, None): Setup(Time(1))}, deterministic=True, policy=Ordered())
+        for i in range(400):
+            sim.release(Token(f"t{i}", "p", "a", ["red" if i % 2 else "blue"], priority=i % 3))
+        sim.run()
+        return asked[0], sim.log
+
+    steady, log = run(False)
+    again, same = run(True)
+    assert log == same and steady < 400 * 25 < again

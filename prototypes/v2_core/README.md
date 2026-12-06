@@ -235,7 +235,8 @@ A long queue costs what happens in it, not its length (`queues.py`, `tests/test_
 - **The queue is kept in the order of its rule.** A sequence rule is a value of the waiting demand
   (`Policy.key`: priority, due date, shortest work, what needs no changeover, the weighted score);
   a start looks at the head of the queue. The queue is sorted again when the rule changes
-  (`Rules.set`, a what-if), when the pool changes its mode, or after `sim.resort()` - call it when
+  (`Rules.set`, a what-if), when the pool changes its mode and the rule looks at the mode
+  (`same_mode`, `weighted`: `by(..., mode=True)`), or after `sim.resort()` - call it when
   you change a waiting token.
 - **A pass asks no more than it must.** Demands of one option are a lane. If one of them lacks a pool
   that any token of the option would lack, the rest of the lane is passed over: two machines, one

@@ -37,10 +37,12 @@ def rule(doc: str, fn):
     return fn
 
 
-def by(doc: str, key):
+def by(doc: str, key, mode: bool = False):
     """A sequence rule that sorts by a value of the waiting demand which does not change while it
-    waits and the pool stays in its mode: ``(pool, demand, sim, **parameters) -> value``.  The pool
-    keeps its queue in this order (``Policy.key``)."""
+    waits: ``(pool, demand, sim, **parameters) -> value``.  The pool keeps its queue in this order
+    (``Policy.key``).  ``mode``: the value depends on the mode the pool is in - the queue is put in
+    order again when the pool has changed over."""
+    key.by_mode = mode
 
     def fn(pool, ds, sim, **params):
         return sorted(ds, key=lambda d: key(pool, d, sim, **params))
@@ -88,9 +90,9 @@ SEQUENCE = {
     "spt": by("shortest work first", lambda pool, d, sim: _opt(d, pool).duration.expected(d.token.qty)),
     "edd": by("earliest due date first", lambda pool, d, sim: _due(d)),
     "same_mode": by("campaign: what needs no changeover first",
-                    lambda pool, d, sim: _opt(d, pool).mode not in (None, pool.mode)),
+                    lambda pool, d, sim: _opt(d, pool).mode not in (None, pool.mode), mode=True),
     "weighted": by("lowest score first: work x minutes + due x due date - priority x priority "
-                   "- waited x minutes waiting + setup if it needs a changeover", _weighted),
+                   "- waited x minutes waiting + setup if it needs a changeover", _weighted, mode=True),
     "shortest_trip": by("mover: the shortest loaded trip first",
                         lambda pool, d, sim: sim.dist(d.site, d.target) if d.target else 0.0),
     "nearest_origin": rule("mover: the nearest pick-up first",
@@ -229,6 +231,7 @@ def resolve(family: str, spec):
     fn = functools.partial(base, **params)
     if getattr(base, "key", None) is not None:
         fn.key = functools.partial(base.key, **params)
+        fn.key.by_mode = base.key.by_mode
     return fn
 
 

@@ -17,6 +17,9 @@ def by_priority(pool, d, sim):
     return -d.token.priority
 
 
+by_priority.by_mode = False  # the value of a key that does not depend on the mode of the pool: see rules.by
+
+
 class Policy:
     # True: ``sequence`` may leave demands out (hold them back until something the policy knows).
     # The kernel then asks at every arrival; otherwise a new arrival at a pool whose queue

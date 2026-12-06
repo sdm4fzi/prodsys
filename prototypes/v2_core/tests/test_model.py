@@ -212,3 +212,23 @@ def test_explain_says_what_a_token_waits_for():
     why = {w["token"]: w["why"] for w in waiting(sim)}
     assert list(why) == ["t2"]  # t1 is in work now, t2 has moved up
     assert why["t2"] == ["m is busy (1 of 1, with t1)", "material kit: 0 of 1 in stock"]
+
+
+def test_a_row_whose_optional_fields_are_left_out_reads_back_whole(tmp_path):
+    """``consumes`` with one token and ``produces`` without a route are written without their
+    defaults; read back they have every field the kernel reads.  Found by running translated
+    v1 assembly models from their files."""
+    model = Model(pools=[Pool("m", at="a")],
+                  options=[Option("stock", site="token"),
+                           Option("join", (("m",),), Time(1), consumes=(("part", 1),), produces=(("rest", 1, ()),))],
+                  places={"a": (0, 0)},
+                  products={"unit": Product("unit", ("join",), at="a"), "part": Product("part", ("stock",), at="a")},
+                  orders=[Order("p1", "part"), Order("u1", "unit", release=1.0)])
+    path = tmp_path / "m.json"
+    model.write(path)
+    assert json.loads(path.read_text())["options"][1]["consumes"] == [{"type": "part"}]
+    again = Model.read(path)
+    assert again.options[1].consumes == (("part", 1),) and again.options[1].produces == (("rest", 1, ()),)
+    sim = again.build()
+    sim.run()
+    assert sim.finished == {"part": 1, "unit": 1, "rest": 1}

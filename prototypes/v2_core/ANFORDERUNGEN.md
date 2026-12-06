@@ -761,7 +761,7 @@ Ein neuer Anwendungsfall ist damit entweder eine Zeile, eine Regel oder eine Dat
 
 ## 10. Stand nach der vierten Runde (06.12.2026)
 
-Vier Punkte aus N: Entscheidungen (N4), Ziel (N5), Rechenzeit der langen Schlange (N13), Mengenerhaltung (N17). Der Stand ist im Zweig `claude/simulation-backend-simplify-9f26b8` committet.
+Vier Punkte aus N: Entscheidungen (N4), Ziel (N5), Rechenzeit der langen Schlange (N13), Mengenerhaltung (N17). Dazu eine Messreihe der Laufzeit gegen v1 (N16). Der Stand ist im Zweig `claude/simulation-backend-simplify-9f26b8` committet.
 
 ### Entscheidungen als Liste (N4)
 
@@ -852,14 +852,38 @@ Der Vergleich „mit gegen ohne Abkürzungen“ findet jede Stelle, an der ein A
 | Die Unterbrechung (N4) hielt laufende Arbeit an, auch wenn der Eilauftrag danach nicht starten konnte; mit einem Helfer im Spiel lief das endlos | N4, diese Runde | unterbrochen wird nur für einen Auftrag, der übernehmen kann; sonst wird gefragt, wenn der fehlende Pool zurück ist |
 | Verlor eine Maschinengruppe Einheiten, galt ihre Schlange weiter als ausprobiert | N13, erster Teil | die Schlange gilt dann als nicht ausprobiert |
 
+### Laufzeit gegen v1 nach Lauflänge (N16)
+
+Gemessen sind die 18 Beispielmodelle von v1, die sich als Datei laden lassen, über 1 Tag, 1 Woche, 30 Tage und 1 Jahr Simulationszeit. Jeder Lauf ist ein eigener Prozess; gezählt sind Lauf und Kennzahlen, nicht der Import. v1 rechnet mit seinem Runner und PostProcessor, v2 das übersetzte Modell aus der Modelldatei.
+
+| Simulationszeit | Modelle im Vergleich | v2 schneller, Median | Spanne |
+|---|---|---|---|
+| 1 Tag | 17 | 7,6× | 2,6× bis 61× |
+| 1 Woche | 17 | 11,5× | 0,7× bis 484× |
+| 30 Tage | 8 | 14× | 5,5× bis 38× |
+
+Der Abstand wächst mit der Lauflänge, weil die Auswertung in v1 schneller wächst als der Lauf: Bei einer Woche sind es 40 bis 60 % der Zeit, bei 30 Tagen bis zu 80 %. In v2 sind es 11 bis 15 %. Für eine Woche braucht v1 0,5 bis 1,3 GB Speicher, v2 44 bis 84 MB; v1 erzeugt je fertigem Teil 120 bis 280 Ereignisse, v2 7 bis 18. Ein Jahr rechnet v2 je nach Modell in 4 bis 70 s; v1 ist dort nicht gemessen, weil schon 30 Tage 2 bis 4 GB brauchen. Das Log im Speicher ist dann auch in v2 die Grenze: 3 bis 4 Mio. Zeilen sind 1,3 bis 2,8 GB (N15).
+
+v2 rechnet 90 000 bis 140 000 Ereignisse je Sekunde, und die Laufzeit wächst mit der Lauflänge linear. Drei Fälle tun das nicht:
+
+| Fall | Messung | Ursache |
+|---|---|---|
+| zwei Wegenetze mit je eigenen Fahrzeugen, Transporte stauen sich | 1 Woche 9,1 s (v1 6,5 s), 30 Tage 154 s | ein Transport wartet auch bei den Fahrzeugen des anderen Netzes; jedes freie Fahrzeug fragt alle durch, die es nie fahren kann |
+| Montage, Aufträge warten auf Teile | 30 Tage 1,2 s, 1 Jahr 116 s | wer auf Material wartet, wird bei jedem Durchgang einzeln gefragt |
+| viele Fahrzeuge | 1 000 Maschinen: ohne Transport 57 000 Ereignisse je Sekunde, mit 20 Fahrzeugen 40 000, mit 200 Fahrzeugen 14 000 | ein Transport stellt sich bei jedem Fahrzeug an, das ihn fahren könnte |
+
+Alle drei gehören zu dem, was nach N13 noch einzeln gefragt wird. Zwei Fehler hat die Messung gezeigt, beide sind behoben: Eine Schlange wurde bei jedem Rüstwechsel neu sortiert, auch wenn ihre Regel den Rüstzustand nicht ansieht (eine Woche 2,7 s statt 0,7 s), und eine Modelldatei ließ sich nicht wieder lesen, wenn eine Zeile ein Teil verbraucht oder ein Nebenprodukt ohne eigene Route erzeugt.
+
+Für Studien zählt die Zahl der Läufe: In 12 Prozessen rechnet v2 rund 8-mal so viele Läufe wie in einem (126 je Sekunde für das Beispielmodell über eine Woche). Eine Alternative von einem eingeschwungenen Zustand aus kostet 26 ms für die Kopie und 8 ms für einen Tag statt 255 ms für den Neustart mit 30 Tagen Vorlauf.
+
 ### Was offen ist
 
 | Thema | Stand |
 |---|---|
-| Reife | rund 6 850 Zeilen Bibliothek, 240 Tests in 10 s. `kernel.py` hat 710 von 720 Zeilen |
+| Reife | rund 6 850 Zeilen Bibliothek, 242 Tests in 10 s. `kernel.py` hat 710 von 720 Zeilen |
 | N13 | Abkürzungen greifen nicht bei spät gebundenen Aufträgen, Transporten, Material, in Modellen mit Erweiterungen und bei Regeln nach Fahrzeugposition |
 | N4 | Überstunden als Regel, Lose zusammenführen, Wahl des Fahrzeugs als Daten |
-| N16 | Ereignisse je Sekunde und großes Modell als Test |
+| N16 | Die drei Fälle oben als Test mit Schranke; Ereignisse je Sekunde und großes Modell als Test. Python 3.14 mit JIT und PyPy sind nicht gemessen |
 | N6 bis N9, N14, N15, N18, N20, N21 | offen wie in Abschnitt 9 |
 | N17 | Material eines Tokens, das ganz Ausschuss wird, erscheint nicht als verloren. `state_at` liest die neuen `produce`-Zeilen noch nicht: Tokens, die im Werk entstehen, fehlen in einem Zustand aus dem Log weiter. Keine Bilanz je Auftrag |
 
