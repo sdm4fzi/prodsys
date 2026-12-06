@@ -1,0 +1,2637 @@
+{
+ "horizon": 2000.0,
+ "results": [
+  {
+   "kind": "file",
+   "path": "examples/control/control_example_data/control_configuration.json",
+   "size": {
+    "resources": 6,
+    "processes": 4,
+    "products": 3
+   },
+   "uses": [
+    "BreakDownState",
+    "DistanceTimeModel",
+    "FunctionTimeModel",
+    "ProcessBreakDownState",
+    "ProductionProcess",
+    "Resource",
+    "SampleTimeModel",
+    "SetupState",
+    "Source",
+    "TransportProcess"
+   ],
+   "v1_runs": [
+    {
+     "Product_1": 19.0,
+     "Product_2": 25.0,
+     "Product_3": 26.0
+    },
+    {
+     "Product_1": 26.0,
+     "Product_2": 22.0,
+     "Product_3": 19.0
+    },
+    {
+     "Product_1": 22.0,
+     "Product_2": 21.0,
+     "Product_3": 23.0
+    }
+   ],
+   "v1_wall": 0.05394625663757324,
+   "v1": {
+    "Product_1": 19.0,
+    "Product_2": 25.0,
+    "Product_3": 26.0
+   },
+   "notes": [
+    "routing shortest_queue: v2 counts waiting + in work + on the way, v1 only waiting requests",
+    "several transport resources: v2 gives a transport to the first free one, v1 assigns it when requested"
+   ],
+   "check": [],
+   "final": [
+    "Product_1",
+    "Product_2",
+    "Product_3"
+   ],
+   "uses_ext": [],
+   "v2_runs": [
+    {
+     "Product_1": 22.0,
+     "Product_2": 26.0,
+     "Product_3": 23.0
+    },
+    {
+     "Product_1": 21.0,
+     "Product_3": 28.0,
+     "Product_2": 26.0
+    },
+    {
+     "Product_1": 25.0,
+     "Product_2": 25.0,
+     "Product_3": 17.0
+    }
+   ],
+   "v2_wall": 0.008749961853027344,
+   "v2_open": 4,
+   "v2": {
+    "Product_1": 22.0,
+    "Product_2": 26.0,
+    "Product_3": 23.0
+   },
+   "v1_mean": 67.66666666666667,
+   "v2_mean": 71.0,
+   "verdict": "same"
+  },
+  {
+   "kind": "file",
+   "path": "examples/modelling_and_simulation/simulation_example_data/conwip_example.json",
+   "size": {
+    "resources": 2,
+    "processes": 2,
+    "products": 1
+   },
+   "uses": [
+    "DistanceTimeModel",
+    "FunctionTimeModel",
+    "ProductionProcess",
+    "Resource",
+    "Source",
+    "TransportProcess"
+   ],
+   "v1_runs": [
+    {
+     "Widget": 1196.0
+    },
+    {
+     "Widget": 1186.0
+    },
+    {
+     "Widget": 1178.0
+    }
+   ],
+   "v1_wall": 0.372999906539917,
+   "v1": {
+    "Widget": 1196.0
+   },
+   "notes": [
+    "routing shortest_queue: v2 counts waiting + in work + on the way, v1 only waiting requests"
+   ],
+   "check": [],
+   "final": [
+    "Widget"
+   ],
+   "uses_ext": [],
+   "v2_runs": [
+    {
+     "Widget": 1171.0
+    },
+    {
+     "Widget": 1160.0
+    },
+    {
+     "Widget": 1159.0
+    }
+   ],
+   "v2_wall": 0.0457148551940918,
+   "v2_open": 5,
+   "v2": {
+    "Widget": 1171.0
+   },
+   "v1_mean": 1186.6666666666667,
+   "v2_mean": 1163.3333333333333,
+   "verdict": "same"
+  },
+  {
+   "kind": "file",
+   "path": "examples/modelling_and_simulation/simulation_example_data/example_configuration.json",
+   "size": {
+    "resources": 6,
+    "processes": 4,
+    "products": 3
+   },
+   "uses": [
+    "BreakDownState",
+    "DistanceTimeModel",
+    "FunctionTimeModel",
+    "ProcessBreakDownState",
+    "ProductionProcess",
+    "Resource",
+    "SampleTimeModel",
+    "SetupState",
+    "Source",
+    "TransportProcess"
+   ],
+   "v1_runs": [
+    {
+     "Product_1": 21.0,
+     "Product_2": 30.0,
+     "Product_3": 29.0
+    },
+    {
+     "Product_1": 29.0,
+     "Product_2": 23.0,
+     "Product_3": 25.0
+    },
+    {
+     "Product_1": 25.0,
+     "Product_2": 23.0,
+     "Product_3": 28.0
+    }
+   ],
+   "v1_wall": 0.060040950775146484,
+   "v1": {
+    "Product_1": 21.0,
+    "Product_2": 30.0,
+    "Product_3": 29.0
+   },
+   "notes": [
+    "routing shortest_queue: v2 counts waiting + in work + on the way, v1 only waiting requests",
+    "several transport resources: v2 gives a transport to the first free one, v1 assigns it when requested"
+   ],
+   "check": [],
+   "final": [
+    "Product_1",
+    "Product_2",
+    "Product_3"
+   ],
+   "uses_ext": [],
+   "v2_runs": [
+    {
+     "Product_1": 30.0,
+     "Product_2": 21.0,
+     "Product_3": 28.0
+    },
+    {
+     "Product_1": 29.0,
+     "Product_3": 24.0,
+     "Product_2": 22.0
+    },
+    {
+     "Product_2": 26.0,
+     "Product_1": 21.0,
+     "Product_3": 18.0
+    }
+   ],
+   "v2_wall": 0.008136987686157227,
+   "v2_open": 4,
+   "v2": {
+    "Product_1": 30.0,
+    "Product_2": 21.0,
+    "Product_3": 28.0
+   },
+   "v1_mean": 77.66666666666667,
+   "v2_mean": 73.0,
+   "verdict": "same"
+  },
+  {
+   "kind": "file",
+   "path": "examples/modelling_and_simulation/simulation_example_data/link_transport_conveyor_with_model_layout_example.json",
+   "size": {
+    "resources": 3,
+    "processes": 3,
+    "products": 1
+   },
+   "uses": [
+    "DistanceTimeModel",
+    "FunctionTimeModel",
+    "LinkTransportProcess",
+    "ProductionProcess",
+    "Resource",
+    "Source"
+   ],
+   "v1_runs": [
+    {},
+    {},
+    {}
+   ],
+   "v1_wall": 0.062330007553100586,
+   "v1": {},
+   "notes": [
+    "transport TR1 does not move (a conveyor along links): v2 drives it like a vehicle, with empty trips; v1 has none and measures every link from the place of TR1",
+    "routing shortest_queue: v2 counts waiting + in work + on the way, v1 only waiting requests",
+    "links: taken as two-way; a transport drives its shortest way along them link by link, with its reaction time on every link (extension paths)"
+   ],
+   "check": [],
+   "final": [
+    "Product_1"
+   ],
+   "uses_ext": [
+    "paths"
+   ],
+   "v2_runs": [
+    {
+     "Product_1": 33.0
+    },
+    {
+     "Product_1": 26.0
+    },
+    {
+     "Product_1": 33.0
+    }
+   ],
+   "v2_wall": 0.016481876373291016,
+   "v2_open": 169,
+   "v2": {
+    "Product_1": 33.0
+   },
+   "v1_mean": 0.0,
+   "v2_mean": 30.666666666666668,
+   "verdict": "v2 only"
+  },
+  {
+   "kind": "file",
+   "path": "examples/modelling_and_simulation/simulation_example_data/most_trivial_example.json",
+   "size": {
+    "resources": 3,
+    "processes": 4,
+    "products": 2
+   },
+   "uses": [
+    "DistanceTimeModel",
+    "FunctionTimeModel",
+    "ProcessModel",
+    "ProductionProcess",
+    "Resource",
+    "SetupState",
+    "Source",
+    "TransportProcess"
+   ],
+   "v1_runs": [
+    {
+     "product1": 1975.0,
+     "product2": 985.0
+    },
+    {
+     "product1": 2035.0,
+     "product2": 965.0
+    },
+    {
+     "product1": 2038.0,
+     "product2": 1044.0
+    }
+   ],
+   "v1_wall": 0.9538297653198242,
+   "v1": {
+    "product1": 1975.0,
+    "product2": 985.0
+   },
+   "notes": [],
+   "check": [],
+   "final": [
+    "product1",
+    "product2"
+   ],
+   "uses_ext": [],
+   "v2_runs": [
+    {
+     "product1": 2021.0,
+     "product2": 1008.0
+    },
+    {
+     "product1": 1999.0,
+     "product2": 935.0
+    },
+    {
+     "product1": 1970.0,
+     "product2": 1045.0
+    }
+   ],
+   "v2_wall": 0.18042397499084473,
+   "v2_open": 0,
+   "v2": {
+    "product1": 2021.0,
+    "product2": 1008.0
+   },
+   "v1_mean": 3014.0,
+   "v2_mean": 2992.6666666666665,
+   "verdict": "same"
+  },
+  {
+   "kind": "file",
+   "path": "examples/modelling_and_simulation/simulation_example_data/schedule_example.json",
+   "size": {
+    "resources": 8,
+    "processes": 3,
+    "products": 3
+   },
+   "uses": [
+    "DistanceTimeModel",
+    "FunctionTimeModel",
+    "Order",
+    "OrderSource",
+    "ProductionProcess",
+    "Resource",
+    "Schedule",
+    "TransportProcess"
+   ],
+   "v1_runs": [
+    {
+     "Product_A": 8.0,
+     "Product_B": 7.0,
+     "Product_C": 5.0
+    },
+    {
+     "Product_A": 8.0,
+     "Product_B": 7.0,
+     "Product_C": 5.0
+    },
+    {
+     "Product_A": 8.0,
+     "Product_B": 7.0,
+     "Product_C": 5.0
+    }
+   ],
+   "v1_wall": 0.00794076919555664,
+   "v1": {
+    "Product_A": 8.0,
+    "Product_B": 7.0,
+    "Product_C": 5.0
+   },
+   "notes": [
+    "schedule: ``plan(psd)`` gives it as a plan for the Replay policy"
+   ],
+   "check": [],
+   "final": [
+    "Product_A",
+    "Product_B",
+    "Product_C"
+   ],
+   "uses_ext": [],
+   "v2_runs": [
+    {
+     "Product_A": 8.0,
+     "Product_B": 7.0,
+     "Product_C": 5.0
+    },
+    {
+     "Product_A": 8.0,
+     "Product_B": 7.0,
+     "Product_C": 5.0
+    },
+    {
+     "Product_A": 8.0,
+     "Product_B": 7.0,
+     "Product_C": 5.0
+    }
+   ],
+   "v2_wall": 0.0012621879577636719,
+   "v2_open": 0,
+   "v2": {
+    "Product_A": 8.0,
+    "Product_B": 7.0,
+    "Product_C": 5.0
+   },
+   "v1_mean": 20.0,
+   "v2_mean": 20.0,
+   "verdict": "same"
+  },
+  {
+   "kind": "file",
+   "path": "examples/modelling_and_simulation/simulation_example_data/system_resource_with_robot_example.json",
+   "size": {
+    "resources": 6,
+    "processes": 6,
+    "products": 1
+   },
+   "uses": [
+    "DistanceTimeModel",
+    "FunctionTimeModel",
+    "ProcessModel",
+    "ProductionProcess",
+    "Resource",
+    "Source",
+    "TransportProcess"
+   ],
+   "v1_runs": [],
+   "v1_error": "AttributeError: 'Resource' object has no attribute 'router'",
+   "notes": [
+    "several transport resources: v2 gives a transport to the first free one, v1 assigns it when requested"
+   ],
+   "check": [],
+   "final": [
+    "product"
+   ],
+   "uses_ext": [],
+   "v2_runs": [
+    {
+     "product": 826.0
+    },
+    {
+     "product": 777.0
+    },
+    {
+     "product": 813.0
+    }
+   ],
+   "v2_wall": 0.04974007606506348,
+   "v2_open": 5,
+   "v2": {
+    "product": 826.0
+   },
+   "v1_mean": 0.0,
+   "v2_mean": 805.3333333333334,
+   "verdict": "v2 only"
+  },
+  {
+   "kind": "file",
+   "path": "examples/optimization/optimization_example/base_scenario.json",
+   "size": {
+    "resources": 5,
+    "processes": 7,
+    "products": 2
+   },
+   "uses": [
+    "BreakDownState",
+    "DistanceTimeModel",
+    "FunctionTimeModel",
+    "ProductionProcess",
+    "Resource",
+    "Source",
+    "TransportProcess"
+   ],
+   "v1_runs": [],
+   "v1_error": "ValueError: Required production processes {'P6'} are not available.",
+   "notes": [
+    "resource M1: input and output port lie at different locations; v2 uses the input location",
+    "resource M2: input and output port lie at different locations; v2 uses the input location",
+    "resource M3: input and output port lie at different locations; v2 uses the input location",
+    "resource M4: input and output port lie at different locations; v2 uses the input location",
+    "routing shortest_queue: v2 counts waiting + in work + on the way, v1 only waiting requests"
+   ],
+   "check": [
+    "error   op P6: no row can perform it (needed by Product_2)"
+   ],
+   "final": [
+    "Product_1",
+    "Product_2"
+   ],
+   "uses_ext": [],
+   "verdict": "invalid"
+  },
+  {
+   "kind": "file",
+   "path": "examples/optimization/optimization_example/primitive_scenario.json",
+   "load_error": "no production system",
+   "verdict": "no model"
+  },
+  {
+   "kind": "file",
+   "path": "examples/optimization/optimization_example/scenario.json",
+   "load_error": "no production system",
+   "verdict": "no model"
+  },
+  {
+   "kind": "file",
+   "path": "examples/optimization/optimization_example/scenario_partial.json",
+   "load_error": "no production system",
+   "verdict": "no model"
+  },
+  {
+   "kind": "file",
+   "path": "examples/optimization/optimization_example/scenario_process_module_cost.json",
+   "load_error": "no production system",
+   "verdict": "no model"
+  },
+  {
+   "kind": "file",
+   "path": "examples/optimization/optimization_example/simple_primitive_example.json",
+   "load_error": "ValidationError: 1 validation error for ProductionSystemData\nprimitive_data.0.type\n  Field required [type=missing, input_value={'ID': 'primitive1', 'des...port_processes': ['tp']}, input_type=dict]\n    For further inf",
+   "verdict": "no model"
+  },
+  {
+   "kind": "file",
+   "path": "examples/tutorials/example_data/base_configuration.json",
+   "size": {
+    "resources": 5,
+    "processes": 7,
+    "products": 2
+   },
+   "uses": [
+    "BreakDownState",
+    "DistanceTimeModel",
+    "FunctionTimeModel",
+    "ProductionProcess",
+    "Resource",
+    "Source",
+    "TransportProcess"
+   ],
+   "v1_runs": [
+    {
+     "Product_1": 350.0,
+     "Product_2": 248.0
+    },
+    {
+     "Product_1": 321.0,
+     "Product_2": 261.0
+    },
+    {
+     "Product_1": 341.0,
+     "Product_2": 261.0
+    }
+   ],
+   "v1_wall": 0.6433451175689697,
+   "v1": {
+    "Product_1": 350.0,
+    "Product_2": 248.0
+   },
+   "notes": [
+    "routing shortest_queue: v2 counts waiting + in work + on the way, v1 only waiting requests"
+   ],
+   "check": [],
+   "final": [
+    "Product_1",
+    "Product_2"
+   ],
+   "uses_ext": [],
+   "v2_runs": [
+    {
+     "Product_1": 356.0,
+     "Product_2": 250.0
+    },
+    {
+     "Product_1": 352.0,
+     "Product_2": 238.0
+    },
+    {
+     "Product_1": 350.0,
+     "Product_2": 252.0
+    }
+   ],
+   "v2_wall": 0.1481001377105713,
+   "v2_open": 273,
+   "v2": {
+    "Product_1": 356.0,
+    "Product_2": 250.0
+   },
+   "v1_mean": 594.0,
+   "v2_mean": 599.3333333333334,
+   "verdict": "same"
+  },
+  {
+   "kind": "file",
+   "path": "examples/tutorials/example_data/control_configuration.json",
+   "size": {
+    "resources": 6,
+    "processes": 4,
+    "products": 3
+   },
+   "uses": [
+    "BreakDownState",
+    "DistanceTimeModel",
+    "FunctionTimeModel",
+    "ProcessBreakDownState",
+    "ProductionProcess",
+    "Resource",
+    "SampleTimeModel",
+    "SetupState",
+    "Source",
+    "TransportProcess"
+   ],
+   "v1_runs": [],
+   "v1_error": "ValueError: No initial marking found",
+   "notes": [
+    "product Product_2: the process graph has a cycle (a repeated process in a list); v2 runs each process once in list order",
+    "routing shortest_queue: v2 counts waiting + in work + on the way, v1 only waiting requests",
+    "several transport resources: v2 gives a transport to the first free one, v1 assigns it when requested"
+   ],
+   "check": [],
+   "final": [
+    "Product_1",
+    "Product_2",
+    "Product_3"
+   ],
+   "uses_ext": [],
+   "v2_runs": [
+    {
+     "Product_1": 18.0,
+     "Product_2": 25.0,
+     "Product_3": 25.0
+    },
+    {
+     "Product_3": 22.0,
+     "Product_2": 22.0,
+     "Product_1": 25.0
+    },
+    {
+     "Product_1": 22.0,
+     "Product_2": 27.0,
+     "Product_3": 15.0
+    }
+   ],
+   "v2_wall": 0.008316755294799805,
+   "v2_open": 5,
+   "v2": {
+    "Product_1": 18.0,
+    "Product_2": 25.0,
+    "Product_3": 25.0
+   },
+   "v1_mean": 0.0,
+   "v2_mean": 67.0,
+   "verdict": "v2 only"
+  },
+  {
+   "kind": "file",
+   "path": "examples/tutorials/example_data/example_configuration.json",
+   "size": {
+    "resources": 6,
+    "processes": 4,
+    "products": 3
+   },
+   "uses": [
+    "BreakDownState",
+    "DistanceTimeModel",
+    "FunctionTimeModel",
+    "ProcessBreakDownState",
+    "ProductionProcess",
+    "Resource",
+    "SampleTimeModel",
+    "SetupState",
+    "Source",
+    "TransportProcess"
+   ],
+   "v1_runs": [],
+   "v1_error": "ValueError: No initial marking found",
+   "notes": [
+    "product Product_2: the process graph has a cycle (a repeated process in a list); v2 runs each process once in list order",
+    "routing shortest_queue: v2 counts waiting + in work + on the way, v1 only waiting requests",
+    "several transport resources: v2 gives a transport to the first free one, v1 assigns it when requested"
+   ],
+   "check": [],
+   "final": [
+    "Product_1",
+    "Product_2",
+    "Product_3"
+   ],
+   "uses_ext": [],
+   "v2_runs": [
+    {
+     "Product_1": 30.0,
+     "Product_2": 28.0,
+     "Product_3": 27.0
+    },
+    {
+     "Product_3": 22.0,
+     "Product_2": 33.0,
+     "Product_1": 26.0
+    },
+    {
+     "Product_1": 31.0,
+     "Product_2": 26.0,
+     "Product_3": 21.0
+    }
+   ],
+   "v2_wall": 0.00969696044921875,
+   "v2_open": 7,
+   "v2": {
+    "Product_1": 30.0,
+    "Product_2": 28.0,
+    "Product_3": 27.0
+   },
+   "v1_mean": 0.0,
+   "v2_mean": 81.33333333333333,
+   "verdict": "v2 only"
+  },
+  {
+   "kind": "script",
+   "path": "examples/modelling_and_simulation/agv_charging_example.py",
+   "size": {
+    "resources": 3,
+    "processes": 4,
+    "products": 2
+   },
+   "uses": [
+    "ChargingState",
+    "DistanceTimeModel",
+    "FunctionTimeModel",
+    "ProcessModel",
+    "ProductionProcess",
+    "Resource",
+    "SetupState",
+    "Source",
+    "TransportProcess"
+   ],
+   "v1_runs": [
+    {
+     "product1": 1938.0,
+     "product2": 958.0
+    },
+    {
+     "product1": 1964.0,
+     "product2": 959.0
+    },
+    {
+     "product1": 1937.0,
+     "product2": 984.0
+    }
+   ],
+   "v1_wall": 1.1629648208618164,
+   "v1": {
+    "product1": 1938.0,
+    "product2": 958.0
+   },
+   "notes": [],
+   "check": [],
+   "final": [
+    "product1",
+    "product2"
+   ],
+   "uses_ext": [],
+   "v2_runs": [
+    {
+     "product1": 1659.0,
+     "product2": 846.0
+    },
+    {
+     "product1": 1712.0,
+     "product2": 828.0
+    },
+    {
+     "product1": 1682.0,
+     "product2": 844.0
+    }
+   ],
+   "v2_wall": 0.1336688995361328,
+   "v2_open": 449,
+   "v2": {
+    "product1": 1659.0,
+    "product2": 846.0
+   },
+   "v1_mean": 2913.3333333333335,
+   "v2_mean": 2523.6666666666665,
+   "verdict": "same"
+  },
+  {
+   "kind": "script",
+   "path": "examples/modelling_and_simulation/assembly_example.py",
+   "size": {
+    "resources": 9,
+    "processes": 9,
+    "products": 3
+   },
+   "uses": [
+    "AssemblyDependency",
+    "DistanceTimeModel",
+    "FunctionTimeModel",
+    "ProcessModel",
+    "ProductionProcess",
+    "Resource",
+    "Source",
+    "TransportProcess"
+   ],
+   "v1_runs": [
+    {
+     "pump": 91.0,
+     "tank": 83.0,
+     "valve block": 85.0
+    },
+    {
+     "pump": 99.0,
+     "tank": 75.0,
+     "valve block": 81.0
+    },
+    {
+     "pump": 81.0,
+     "tank": 68.0,
+     "valve block": 94.0
+    }
+   ],
+   "v1_wall": 0.17949509620666504,
+   "v1": {
+    "pump": 91.0,
+    "tank": 83.0,
+    "valve block": 85.0
+   },
+   "notes": [
+    "transport transport: capacity 3 is one pool, its units share one position",
+    "transport transporta: capacity 3 is one pool, its units share one position"
+   ],
+   "check": [],
+   "final": [
+    "tank"
+   ],
+   "uses_ext": [],
+   "v2_runs": [
+    {
+     "pump": 89.0,
+     "valve block": 86.0,
+     "tank": 84.0
+    },
+    {
+     "pump": 83.0,
+     "valve block": 90.0,
+     "tank": 81.0
+    },
+    {
+     "pump": 96.0,
+     "valve block": 85.0,
+     "tank": 80.0
+    }
+   ],
+   "v2_wall": 0.017404794692993164,
+   "v2_open": 8,
+   "v2": {
+    "pump": 89.0,
+    "valve block": 86.0,
+    "tank": 84.0
+   },
+   "v1_mean": 75.33333333333333,
+   "v2_mean": 81.66666666666667,
+   "verdict": "same"
+  },
+  {
+   "kind": "script",
+   "path": "examples/modelling_and_simulation/assembly_with_worker_dependency_example.py",
+   "size": {
+    "resources": 2,
+    "processes": 9,
+    "products": 5
+   },
+   "uses": [
+    "AssemblyDependency",
+    "DistanceTimeModel",
+    "FunctionTimeModel",
+    "ProcessModel",
+    "ProductionProcess",
+    "Resource",
+    "ResourceDependency",
+    "Source",
+    "TransportProcess"
+   ],
+   "v1_runs": [
+    {
+     "bolt": 63.0,
+     "main_assembly": 56.0,
+     "screw": 65.0,
+     "subassembly": 63.0,
+     "washer": 57.0
+    },
+    {
+     "bolt": 73.0,
+     "main_assembly": 61.0,
+     "screw": 69.0,
+     "subassembly": 62.0,
+     "washer": 69.0
+    },
+    {
+     "bolt": 63.0,
+     "main_assembly": 58.0,
+     "screw": 58.0,
+     "subassembly": 58.0,
+     "washer": 70.0
+    }
+   ],
+   "v1_wall": 0.14524078369140625,
+   "v1": {
+    "bolt": 63.0,
+    "main_assembly": 56.0,
+    "screw": 65.0,
+    "subassembly": 63.0,
+    "washer": 57.0
+   },
+   "notes": [
+    "worker dependencies: the worker comes to the station; the interaction node next to it and the worker's own process time are not translated"
+   ],
+   "check": [],
+   "final": [
+    "main_assembly"
+   ],
+   "uses_ext": [],
+   "v2_runs": [
+    {
+     "screw": 64.0,
+     "washer": 66.0,
+     "bolt": 65.0,
+     "subassembly": 64.0,
+     "main_assembly": 64.0
+    },
+    {
+     "washer": 63.0,
+     "bolt": 53.0,
+     "screw": 57.0,
+     "subassembly": 53.0,
+     "main_assembly": 53.0
+    },
+    {
+     "screw": 76.0,
+     "washer": 66.0,
+     "bolt": 69.0,
+     "subassembly": 68.0,
+     "main_assembly": 64.0
+    }
+   ],
+   "v2_wall": 0.03573870658874512,
+   "v2_open": 14,
+   "v2": {
+    "screw": 64.0,
+    "washer": 66.0,
+    "bolt": 65.0,
+    "subassembly": 64.0,
+    "main_assembly": 64.0
+   },
+   "v1_mean": 58.333333333333336,
+   "v2_mean": 60.333333333333336,
+   "verdict": "same"
+  },
+  {
+   "kind": "script",
+   "path": "examples/modelling_and_simulation/batch_controller_example.py",
+   "size": {
+    "resources": 3,
+    "processes": 4,
+    "products": 1
+   },
+   "uses": [
+    "DistanceTimeModel",
+    "FunctionTimeModel",
+    "LotDependency",
+    "ProcessModel",
+    "ProductionProcess",
+    "Resource",
+    "Source",
+    "StoredPrimitive",
+    "ToolDependency",
+    "TransportProcess"
+   ],
+   "v1_runs": [
+    {
+     "product1": 1950.0
+    },
+    {
+     "product1": 2049.0
+    },
+    {
+     "product1": 2008.0
+    }
+   ],
+   "v1_wall": 0.6118237972259521,
+   "v1": {
+    "product1": 1950.0
+   },
+   "notes": [
+    "transport transport: capacity 4 is one pool, its units share one position",
+    "transport transport: with transport lots it is one vehicle that carries up to 4 tokens (v1: capacity 4)",
+    "tool work_piece_carriers: held for the step it is needed in; its own trips from and to the storage are not simulated"
+   ],
+   "check": [],
+   "final": [
+    "product1",
+    "work_piece_carriers"
+   ],
+   "uses_ext": [
+    "batch",
+    "tour"
+   ],
+   "v2_runs": [
+    {
+     "product1": 1984.0
+    },
+    {
+     "product1": 2008.0
+    },
+    {
+     "product1": 2006.0
+    }
+   ],
+   "v2_wall": 0.14055299758911133,
+   "v2_open": 3,
+   "v2": {
+    "product1": 1984.0
+   },
+   "v1_mean": 2002.3333333333333,
+   "v2_mean": 1999.3333333333333,
+   "verdict": "same"
+  },
+  {
+   "kind": "script",
+   "path": "examples/modelling_and_simulation/capability_process_example.py",
+   "load_error": "ValueError: Production system configuration invalid after process assignment. Missing resources for processes: ['rcp_turning']",
+   "verdict": "no model"
+  },
+  {
+   "kind": "script",
+   "path": "examples/modelling_and_simulation/conwip_example.py",
+   "size": {
+    "resources": 2,
+    "processes": 2,
+    "products": 1
+   },
+   "uses": [
+    "DistanceTimeModel",
+    "FunctionTimeModel",
+    "ProductionProcess",
+    "Resource",
+    "Source",
+    "TransportProcess"
+   ],
+   "v1_runs": [
+    {
+     "Widget": 1196.0
+    },
+    {
+     "Widget": 1186.0
+    },
+    {
+     "Widget": 1178.0
+    }
+   ],
+   "v1_wall": 0.36664700508117676,
+   "v1": {
+    "Widget": 1196.0
+   },
+   "notes": [
+    "routing shortest_queue: v2 counts waiting + in work + on the way, v1 only waiting requests"
+   ],
+   "check": [],
+   "final": [
+    "Widget"
+   ],
+   "uses_ext": [],
+   "v2_runs": [
+    {
+     "Widget": 1171.0
+    },
+    {
+     "Widget": 1160.0
+    },
+    {
+     "Widget": 1159.0
+    }
+   ],
+   "v2_wall": 0.04583024978637695,
+   "v2_open": 5,
+   "v2": {
+    "Widget": 1171.0
+   },
+   "v1_mean": 1186.6666666666667,
+   "v2_mean": 1163.3333333333333,
+   "verdict": "same"
+  },
+  {
+   "kind": "script",
+   "path": "examples/modelling_and_simulation/dependency_example.py",
+   "size": {
+    "resources": 6,
+    "processes": 6,
+    "products": 2
+   },
+   "uses": [
+    "DistanceTimeModel",
+    "FunctionTimeModel",
+    "ProcessDependency",
+    "ProcessModel",
+    "ProductionProcess",
+    "Resource",
+    "ResourceDependency",
+    "SetupState",
+    "Source",
+    "TransportProcess"
+   ],
+   "v1_runs": [
+    {
+     "product1": 1015.0,
+     "product2": 498.0
+    },
+    {
+     "product1": 1034.0,
+     "product2": 488.0
+    },
+    {
+     "product1": 1012.0,
+     "product2": 526.0
+    }
+   ],
+   "v1_wall": 0.5656681060791016,
+   "v1": {
+    "product1": 1015.0,
+    "product2": 498.0
+   },
+   "notes": [
+    "worker dependencies: the worker comes to the station; the interaction node next to it and the worker's own process time are not translated"
+   ],
+   "check": [],
+   "final": [
+    "product1",
+    "product2"
+   ],
+   "uses_ext": [],
+   "v2_runs": [
+    {
+     "product1": 988.0,
+     "product2": 517.0
+    },
+    {
+     "product1": 987.0,
+     "product2": 500.0
+    },
+    {
+     "product1": 1022.0,
+     "product2": 532.0
+    }
+   ],
+   "v2_wall": 0.1008148193359375,
+   "v2_open": 2,
+   "v2": {
+    "product1": 988.0,
+    "product2": 517.0
+   },
+   "v1_mean": 1524.3333333333333,
+   "v2_mean": 1515.3333333333333,
+   "verdict": "same"
+  },
+  {
+   "kind": "script",
+   "path": "examples/modelling_and_simulation/express_api_example.py",
+   "size": {
+    "resources": 2,
+    "processes": 4,
+    "products": 2
+   },
+   "uses": [
+    "BreakDownState",
+    "CapabilityProcess",
+    "DistanceTimeModel",
+    "FunctionTimeModel",
+    "ProcessBreakDownState",
+    "ProcessModel",
+    "ProductionProcess",
+    "Resource",
+    "SampleTimeModel",
+    "SetupState",
+    "Source",
+    "TransportProcess"
+   ],
+   "v1_runs": [
+    {
+     "b8e5bba6-f1a1-11f1-b14a-813f4d61633d": 13.0,
+     "b8e5bc46-f1a1-11f1-b14a-813f4d61633d": 12.0
+    },
+    {
+     "b8e5bba6-f1a1-11f1-b14a-813f4d61633d": 13.0,
+     "b8e5bc46-f1a1-11f1-b14a-813f4d61633d": 12.0
+    },
+    {
+     "b8e5bba6-f1a1-11f1-b14a-813f4d61633d": 13.0,
+     "b8e5bc46-f1a1-11f1-b14a-813f4d61633d": 12.0
+    }
+   ],
+   "v1_wall": 0.008598089218139648,
+   "v1": {
+    "b8e5bba6-f1a1-11f1-b14a-813f4d61633d": 13.0,
+    "b8e5bc46-f1a1-11f1-b14a-813f4d61633d": 12.0
+   },
+   "notes": [
+    "resource b8e574b6-f1a1-11f1-b14a-813f4d61633d: a change without SetupState takes no time; v2 then remembers the new set-up, v1 does not"
+   ],
+   "check": [],
+   "final": [
+    "b8e5bba6-f1a1-11f1-b14a-813f4d61633d",
+    "b8e5bc46-f1a1-11f1-b14a-813f4d61633d"
+   ],
+   "uses_ext": [],
+   "v2_runs": [
+    {
+     "b8e5bc46-f1a1-11f1-b14a-813f4d61633d": 12.0,
+     "b8e5bba6-f1a1-11f1-b14a-813f4d61633d": 13.0
+    },
+    {
+     "b8e5bba6-f1a1-11f1-b14a-813f4d61633d": 13.0,
+     "b8e5bc46-f1a1-11f1-b14a-813f4d61633d": 12.0
+    },
+    {
+     "b8e5bba6-f1a1-11f1-b14a-813f4d61633d": 13.0,
+     "b8e5bc46-f1a1-11f1-b14a-813f4d61633d": 12.0
+    }
+   ],
+   "v2_wall": 0.0013489723205566406,
+   "v2_open": 1,
+   "v2": {
+    "b8e5bc46-f1a1-11f1-b14a-813f4d61633d": 12.0,
+    "b8e5bba6-f1a1-11f1-b14a-813f4d61633d": 13.0
+   },
+   "v1_mean": 25.0,
+   "v2_mean": 25.0,
+   "verdict": "same"
+  },
+  {
+   "kind": "script",
+   "path": "examples/modelling_and_simulation/link_transport_conveyor_with_model_layout_example.py",
+   "size": {
+    "resources": 3,
+    "processes": 3,
+    "products": 1
+   },
+   "uses": [
+    "DistanceTimeModel",
+    "FunctionTimeModel",
+    "LinkTransportProcess",
+    "ProductionProcess",
+    "Resource",
+    "Source"
+   ],
+   "v1_runs": [
+    {},
+    {},
+    {}
+   ],
+   "v1_wall": 0.06492400169372559,
+   "v1": {},
+   "notes": [
+    "transport TR1 does not move (a conveyor along links): v2 drives it like a vehicle, with empty trips; v1 has none and measures every link from the place of TR1",
+    "routing shortest_queue: v2 counts waiting + in work + on the way, v1 only waiting requests",
+    "links: taken as two-way; a transport drives its shortest way along them link by link, with its reaction time on every link (extension paths)"
+   ],
+   "check": [],
+   "final": [
+    "Product_1"
+   ],
+   "uses_ext": [
+    "paths"
+   ],
+   "v2_runs": [
+    {
+     "Product_1": 33.0
+    },
+    {
+     "Product_1": 26.0
+    },
+    {
+     "Product_1": 33.0
+    }
+   ],
+   "v2_wall": 0.01720905303955078,
+   "v2_open": 169,
+   "v2": {
+    "Product_1": 33.0
+   },
+   "v1_mean": 0.0,
+   "v2_mean": 30.666666666666668,
+   "verdict": "v2 only"
+  },
+  {
+   "kind": "script",
+   "path": "examples/modelling_and_simulation/link_transport_conveyor_with_xml_layout_input_example.py",
+   "size": {
+    "resources": 3,
+    "processes": 3,
+    "products": 1
+   },
+   "uses": [
+    "DistanceTimeModel",
+    "FunctionTimeModel",
+    "LinkTransportProcess",
+    "ProductionProcess",
+    "Resource",
+    "Source"
+   ],
+   "v1_runs": [
+    {
+     "Product_1": 41.0
+    },
+    {
+     "Product_1": 36.0
+    },
+    {
+     "Product_1": 35.0
+    }
+   ],
+   "v1_wall": 0.10250186920166016,
+   "v1": {
+    "Product_1": 41.0
+   },
+   "notes": [
+    "transport TR1 does not move (a conveyor along links): v2 drives it like a vehicle, with empty trips; v1 has none and measures every link from the place of TR1",
+    "routing shortest_queue: v2 counts waiting + in work + on the way, v1 only waiting requests",
+    "links: taken as two-way; a transport drives its shortest way along them link by link, with its reaction time on every link (extension paths)"
+   ],
+   "check": [],
+   "final": [
+    "Product_1"
+   ],
+   "uses_ext": [
+    "paths"
+   ],
+   "v2_runs": [
+    {
+     "Product_1": 113.0
+    },
+    {
+     "Product_1": 114.0
+    },
+    {
+     "Product_1": 115.0
+    }
+   ],
+   "v2_wall": 0.014662742614746094,
+   "v2_open": 88,
+   "v2": {
+    "Product_1": 113.0
+   },
+   "v1_mean": 37.333333333333336,
+   "v2_mean": 114.0,
+   "verdict": "differs"
+  },
+  {
+   "kind": "script",
+   "path": "examples/modelling_and_simulation/link_transport_example.py",
+   "size": {
+    "resources": 4,
+    "processes": 5,
+    "products": 2
+   },
+   "uses": [
+    "DistanceTimeModel",
+    "FunctionTimeModel",
+    "LinkTransportProcess",
+    "ProcessModel",
+    "ProductionProcess",
+    "Resource",
+    "Source"
+   ],
+   "v1_runs": [
+    {
+     "product01": 330.0,
+     "product02": 330.0
+    },
+    {
+     "product01": 330.0,
+     "product02": 330.0
+    },
+    {
+     "product01": 330.0,
+     "product02": 330.0
+    }
+   ],
+   "v1_wall": 0.459043025970459,
+   "v1": {
+    "product01": 330.0,
+    "product02": 330.0
+   },
+   "notes": [
+    "links: taken as two-way; a transport drives its shortest way along them link by link, with its reaction time on every link (extension paths)"
+   ],
+   "check": [],
+   "final": [
+    "product01",
+    "product02"
+   ],
+   "uses_ext": [
+    "paths"
+   ],
+   "v2_runs": [
+    {
+     "product02": 330.0,
+     "product01": 330.0
+    },
+    {
+     "product02": 330.0,
+     "product01": 330.0
+    },
+    {
+     "product02": 330.0,
+     "product01": 330.0
+    }
+   ],
+   "v2_wall": 0.10786819458007812,
+   "v2_open": 6,
+   "v2": {
+    "product02": 330.0,
+    "product01": 330.0
+   },
+   "v1_mean": 660.0,
+   "v2_mean": 660.0,
+   "verdict": "same"
+  },
+  {
+   "kind": "script",
+   "path": "examples/modelling_and_simulation/link_transport_example_with_capabilities.py",
+   "size": {
+    "resources": 12,
+    "processes": 10,
+    "products": 2
+   },
+   "uses": [
+    "DistanceTimeModel",
+    "FunctionTimeModel",
+    "LinkTransportProcess",
+    "ProcessModel",
+    "ProductionProcess",
+    "RequiredCapabilityProcess",
+    "Resource",
+    "Source"
+   ],
+   "v1_runs": [
+    {
+     "product01": 212.0,
+     "product02": 231.0
+    },
+    {
+     "product01": 209.0,
+     "product02": 234.0
+    },
+    {
+     "product01": 207.0,
+     "product02": 233.0
+    }
+   ],
+   "v1_wall": 0.9178938865661621,
+   "v1": {
+    "product01": 212.0,
+    "product02": 231.0
+   },
+   "notes": [
+    "several transport resources: v2 gives a transport to the first free one, v1 assigns it when requested",
+    "links: taken as two-way; a transport drives its shortest way along them link by link, with its reaction time on every link (extension paths)"
+   ],
+   "check": [],
+   "final": [
+    "product01",
+    "product02"
+   ],
+   "uses_ext": [
+    "paths"
+   ],
+   "v2_runs": [
+    {
+     "product02": 230.0,
+     "product01": 205.0
+    },
+    {
+     "product02": 230.0,
+     "product01": 205.0
+    },
+    {
+     "product02": 230.0,
+     "product01": 205.0
+    }
+   ],
+   "v2_wall": 0.437269926071167,
+   "v2_open": 231,
+   "v2": {
+    "product02": 230.0,
+    "product01": 205.0
+   },
+   "v1_mean": 442.0,
+   "v2_mean": 435.0,
+   "verdict": "same"
+  },
+  {
+   "kind": "script",
+   "path": "examples/modelling_and_simulation/link_transport_example_with_generated_node_edge_network.py.py",
+   "size": {
+    "resources": 4,
+    "processes": 5,
+    "products": 2
+   },
+   "uses": [
+    "DistanceTimeModel",
+    "FunctionTimeModel",
+    "LinkTransportProcess",
+    "ProcessModel",
+    "ProductionProcess",
+    "Resource",
+    "Source"
+   ],
+   "v1_runs": [
+    {
+     "product01": 172.0,
+     "product02": 172.0
+    },
+    {
+     "product01": 172.0,
+     "product02": 172.0
+    },
+    {
+     "product01": 172.0,
+     "product02": 172.0
+    }
+   ],
+   "v1_wall": 0.40894293785095215,
+   "v1": {
+    "product01": 172.0,
+    "product02": 172.0
+   },
+   "notes": [
+    "links: taken as two-way; a transport drives its shortest way along them link by link, with its reaction time on every link (extension paths)"
+   ],
+   "check": [],
+   "final": [
+    "product01",
+    "product02"
+   ],
+   "uses_ext": [
+    "paths"
+   ],
+   "v2_runs": [
+    {
+     "product02": 166.0,
+     "product01": 166.0
+    },
+    {
+     "product02": 166.0,
+     "product01": 166.0
+    },
+    {
+     "product02": 166.0,
+     "product01": 166.0
+    }
+   ],
+   "v2_wall": 0.0659480094909668,
+   "v2_open": 334,
+   "v2": {
+    "product02": 166.0,
+    "product01": 166.0
+   },
+   "v1_mean": 344.0,
+   "v2_mean": 332.0,
+   "verdict": "same"
+  },
+  {
+   "kind": "script",
+   "path": "examples/modelling_and_simulation/link_transport_with_model_layout_example.py",
+   "size": {
+    "resources": 3,
+    "processes": 3,
+    "products": 1
+   },
+   "uses": [
+    "DistanceTimeModel",
+    "FunctionTimeModel",
+    "LinkTransportProcess",
+    "ProductionProcess",
+    "Resource",
+    "Source"
+   ],
+   "v1_runs": [
+    {
+     "Product_1": 6.0
+    },
+    {},
+    {
+     "Product_1": 3.0
+    }
+   ],
+   "v1_wall": 0.14342713356018066,
+   "v1": {
+    "Product_1": 6.0
+   },
+   "notes": [
+    "routing shortest_queue: v2 counts waiting + in work + on the way, v1 only waiting requests",
+    "links: taken as two-way; a transport drives its shortest way along them link by link, with its reaction time on every link (extension paths)"
+   ],
+   "check": [],
+   "final": [
+    "Product_1"
+   ],
+   "uses_ext": [
+    "paths"
+   ],
+   "v2_runs": [
+    {
+     "Product_1": 33.0
+    },
+    {
+     "Product_1": 26.0
+    },
+    {
+     "Product_1": 33.0
+    }
+   ],
+   "v2_wall": 0.017791032791137695,
+   "v2_open": 169,
+   "v2": {
+    "Product_1": 33.0
+   },
+   "v1_mean": 3.0,
+   "v2_mean": 30.666666666666668,
+   "verdict": "differs"
+  },
+  {
+   "kind": "script",
+   "path": "examples/modelling_and_simulation/link_transport_with_xml_layout_input_example.py",
+   "size": {
+    "resources": 3,
+    "processes": 3,
+    "products": 1
+   },
+   "uses": [
+    "DistanceTimeModel",
+    "FunctionTimeModel",
+    "LinkTransportProcess",
+    "ProductionProcess",
+    "Resource",
+    "Source"
+   ],
+   "v1_runs": [
+    {
+     "Product_1": 120.0
+    },
+    {
+     "Product_1": 122.0
+    },
+    {
+     "Product_1": 119.0
+    }
+   ],
+   "v1_wall": 0.11556220054626465,
+   "v1": {
+    "Product_1": 120.0
+   },
+   "notes": [
+    "routing shortest_queue: v2 counts waiting + in work + on the way, v1 only waiting requests",
+    "links: taken as two-way; a transport drives its shortest way along them link by link, with its reaction time on every link (extension paths)"
+   ],
+   "check": [],
+   "final": [
+    "Product_1"
+   ],
+   "uses_ext": [
+    "paths"
+   ],
+   "v2_runs": [
+    {
+     "Product_1": 113.0
+    },
+    {
+     "Product_1": 114.0
+    },
+    {
+     "Product_1": 115.0
+    }
+   ],
+   "v2_wall": 0.014683961868286133,
+   "v2_open": 88,
+   "v2": {
+    "Product_1": 113.0
+   },
+   "v1_mean": 120.33333333333333,
+   "v2_mean": 114.0,
+   "verdict": "same"
+  },
+  {
+   "kind": "script",
+   "path": "examples/modelling_and_simulation/loading_configuration_example.py",
+   "size": {
+    "resources": 6,
+    "processes": 4,
+    "products": 3
+   },
+   "uses": [
+    "BreakDownState",
+    "DistanceTimeModel",
+    "FunctionTimeModel",
+    "ProcessBreakDownState",
+    "ProductionProcess",
+    "Resource",
+    "SampleTimeModel",
+    "SetupState",
+    "Source",
+    "TransportProcess"
+   ],
+   "v1_runs": [
+    {
+     "Product_1": 21.0,
+     "Product_2": 30.0,
+     "Product_3": 29.0
+    },
+    {
+     "Product_1": 29.0,
+     "Product_2": 23.0,
+     "Product_3": 25.0
+    },
+    {
+     "Product_1": 26.0,
+     "Product_2": 23.0,
+     "Product_3": 28.0
+    }
+   ],
+   "v1_wall": 0.05861377716064453,
+   "v1": {
+    "Product_1": 21.0,
+    "Product_2": 30.0,
+    "Product_3": 29.0
+   },
+   "notes": [
+    "routing shortest_queue: v2 counts waiting + in work + on the way, v1 only waiting requests",
+    "several transport resources: v2 gives a transport to the first free one, v1 assigns it when requested"
+   ],
+   "check": [],
+   "final": [
+    "Product_1",
+    "Product_2",
+    "Product_3"
+   ],
+   "uses_ext": [],
+   "v2_runs": [
+    {
+     "Product_1": 30.0,
+     "Product_2": 21.0,
+     "Product_3": 28.0
+    },
+    {
+     "Product_1": 29.0,
+     "Product_3": 24.0,
+     "Product_2": 22.0
+    },
+    {
+     "Product_2": 26.0,
+     "Product_1": 21.0,
+     "Product_3": 18.0
+    }
+   ],
+   "v2_wall": 0.008278846740722656,
+   "v2_open": 4,
+   "v2": {
+    "Product_1": 30.0,
+    "Product_2": 21.0,
+    "Product_3": 28.0
+   },
+   "v1_mean": 78.0,
+   "v2_mean": 73.0,
+   "verdict": "same"
+  },
+  {
+   "kind": "script",
+   "path": "examples/modelling_and_simulation/maintenance_state_example.py",
+   "size": {
+    "resources": 2,
+    "processes": 3,
+    "products": 1
+   },
+   "uses": [
+    "FunctionTimeModel",
+    "MaintenanceState",
+    "ProcessModel",
+    "ProductionProcess",
+    "Resource",
+    "Source",
+    "TransportProcess"
+   ],
+   "v1_runs": [
+    {
+     "product": 499.0
+    },
+    {
+     "product": 499.0
+    },
+    {
+     "product": 499.0
+    }
+   ],
+   "v1_wall": 0.13212203979492188,
+   "v1": {
+    "product": 499.0
+   },
+   "notes": [],
+   "check": [],
+   "final": [
+    "product"
+   ],
+   "uses_ext": [],
+   "v2_runs": [
+    {
+     "product": 499.0
+    },
+    {
+     "product": 499.0
+    },
+    {
+     "product": 499.0
+    }
+   ],
+   "v2_wall": 0.01539301872253418,
+   "v2_open": 1,
+   "v2": {
+    "product": 499.0
+   },
+   "v1_mean": 499.0,
+   "v2_mean": 499.0,
+   "verdict": "same"
+  },
+  {
+   "kind": "script",
+   "path": "examples/modelling_and_simulation/most_trivial_example.py",
+   "size": {
+    "resources": 3,
+    "processes": 4,
+    "products": 2
+   },
+   "uses": [
+    "DistanceTimeModel",
+    "FunctionTimeModel",
+    "ProcessModel",
+    "ProductionProcess",
+    "Resource",
+    "SetupState",
+    "Source",
+    "TransportProcess"
+   ],
+   "v1_runs": [
+    {
+     "product1": 821.0,
+     "product2": 400.0
+    },
+    {
+     "product1": 845.0,
+     "product2": 395.0
+    },
+    {
+     "product1": 790.0,
+     "product2": 444.0
+    }
+   ],
+   "v1_wall": 1.1130940914154053,
+   "v1": {
+    "product1": 821.0,
+    "product2": 400.0
+   },
+   "notes": [],
+   "check": [],
+   "final": [
+    "product1",
+    "product2"
+   ],
+   "uses_ext": [],
+   "v2_runs": [
+    {
+     "product1": 882.0,
+     "product2": 425.0
+    },
+    {
+     "product1": 866.0,
+     "product2": 411.0
+    },
+    {
+     "product1": 910.0,
+     "product2": 394.0
+    }
+   ],
+   "v2_wall": 0.21475601196289062,
+   "v2_open": 1691,
+   "v2": {
+    "product1": 882.0,
+    "product2": 425.0
+   },
+   "v1_mean": 1231.6666666666667,
+   "v2_mean": 1296.0,
+   "verdict": "same"
+  },
+  {
+   "kind": "script",
+   "path": "examples/modelling_and_simulation/most_trivial_example_with_ports.py",
+   "size": {
+    "resources": 3,
+    "processes": 4,
+    "products": 2
+   },
+   "uses": [
+    "DistanceTimeModel",
+    "FunctionTimeModel",
+    "ProcessModel",
+    "ProductionProcess",
+    "Resource",
+    "SetupState",
+    "Source",
+    "TransportProcess"
+   ],
+   "v1_runs": [
+    {},
+    {},
+    {}
+   ],
+   "v1_wall": 0.44673776626586914,
+   "v1": {},
+   "notes": [],
+   "check": [],
+   "final": [
+    "product1",
+    "product2"
+   ],
+   "uses_ext": [],
+   "v2_runs": [
+    {
+     "product1": 1.0
+    },
+    {},
+    {}
+   ],
+   "v2_wall": 3.3115389347076416,
+   "v2_open": 2972,
+   "v2": {
+    "product1": 1.0
+   },
+   "v1_mean": 0.0,
+   "v2_mean": 0.3333333333333333,
+   "verdict": "v2 only"
+  },
+  {
+   "kind": "script",
+   "path": "examples/modelling_and_simulation/most_trivial_process_model_example.py",
+   "load_error": "ValueError: Production system configuration invalid after process assignment. Missing resources for processes: ['p1', 'p2']",
+   "verdict": "no model"
+  },
+  {
+   "kind": "script",
+   "path": "examples/modelling_and_simulation/non_scheduled_state_example.py",
+   "size": {
+    "resources": 3,
+    "processes": 4,
+    "products": 2
+   },
+   "uses": [
+    "DistanceTimeModel",
+    "FunctionTimeModel",
+    "NonScheduledState",
+    "ProcessModel",
+    "ProductionProcess",
+    "Resource",
+    "SetupState",
+    "Source",
+    "TransportProcess"
+   ],
+   "v1_runs": [
+    {
+     "product1": 459.0,
+     "product2": 222.0
+    },
+    {
+     "product1": 458.0,
+     "product2": 225.0
+    },
+    {
+     "product1": 476.0,
+     "product2": 226.0
+    }
+   ],
+   "v1_wall": 0.9667279720306396,
+   "v1": {
+    "product1": 459.0,
+    "product2": 222.0
+   },
+   "notes": [],
+   "check": [],
+   "final": [
+    "product1",
+    "product2"
+   ],
+   "uses_ext": [],
+   "v2_runs": [
+    {
+     "product1": 544.0,
+     "product2": 223.0
+    },
+    {
+     "product1": 465.0,
+     "product2": 265.0
+    },
+    {
+     "product1": 471.0,
+     "product2": 220.0
+    }
+   ],
+   "v2_wall": 0.18071794509887695,
+   "v2_open": 2285,
+   "v2": {
+    "product1": 544.0,
+    "product2": 223.0
+   },
+   "v1_mean": 688.6666666666666,
+   "v2_mean": 729.3333333333334,
+   "verdict": "same"
+  },
+  {
+   "kind": "script",
+   "path": "examples/modelling_and_simulation/order_source_example.py",
+   "size": {
+    "resources": 3,
+    "processes": 4,
+    "products": 2
+   },
+   "uses": [
+    "DistanceTimeModel",
+    "FunctionTimeModel",
+    "Order",
+    "OrderSource",
+    "ProcessModel",
+    "ProductionProcess",
+    "Resource",
+    "SetupState",
+    "TransportProcess"
+   ],
+   "v1_runs": [
+    {
+     "product1": 3.0,
+     "product2": 2.0
+    },
+    {
+     "product1": 3.0,
+     "product2": 2.0
+    },
+    {
+     "product1": 3.0,
+     "product2": 2.0
+    }
+   ],
+   "v1_wall": 0.0024471282958984375,
+   "v1": {
+    "product1": 3.0,
+    "product2": 2.0
+   },
+   "notes": [],
+   "check": [],
+   "final": [
+    "product1",
+    "product2"
+   ],
+   "uses_ext": [],
+   "v2_runs": [
+    {
+     "product1": 3.0,
+     "product2": 2.0
+    },
+    {
+     "product1": 3.0,
+     "product2": 2.0
+    },
+    {
+     "product1": 3.0,
+     "product2": 2.0
+    }
+   ],
+   "v2_wall": 0.00037026405334472656,
+   "v2_open": 0,
+   "v2": {
+    "product1": 3.0,
+    "product2": 2.0
+   },
+   "v1_mean": 5.0,
+   "v2_mean": 5.0,
+   "verdict": "same"
+  },
+  {
+   "kind": "script",
+   "path": "examples/modelling_and_simulation/process_model_example.py",
+   "size": {
+    "resources": 2,
+    "processes": 4,
+    "products": 1
+   },
+   "uses": [
+    "DistanceTimeModel",
+    "FunctionTimeModel",
+    "LotDependency",
+    "ProcessModel",
+    "ProductionProcess",
+    "Resource",
+    "Source",
+    "TransportProcess"
+   ],
+   "v1_runs": [
+    {
+     "product1": 22.0
+    },
+    {
+     "product1": 4.0
+    },
+    {
+     "product1": 20.0
+    }
+   ],
+   "v1_wall": 1.4181818962097168,
+   "v1": {
+    "product1": 22.0
+   },
+   "notes": [
+    "resource machine: input and output port lie at different locations; v2 uses the input location"
+   ],
+   "check": [],
+   "final": [
+    "product1"
+   ],
+   "uses_ext": [
+    "batch"
+   ],
+   "v2_runs": [
+    {
+     "product1": 12.0
+    },
+    {
+     "product1": 52.0
+    },
+    {
+     "product1": 128.0
+    }
+   ],
+   "v2_wall": 1.5415680408477783,
+   "v2_open": 1969,
+   "v2": {
+    "product1": 12.0
+   },
+   "v1_mean": 15.333333333333334,
+   "v2_mean": 64.0,
+   "verdict": "unstable"
+  },
+  {
+   "kind": "script",
+   "path": "examples/modelling_and_simulation/prodsys_models_api_example.py",
+   "size": {
+    "resources": 2,
+    "processes": 2,
+    "products": 1
+   },
+   "uses": [
+    "DistanceTimeModel",
+    "FunctionTimeModel",
+    "ProductionProcess",
+    "Resource",
+    "Source",
+    "TransportProcess"
+   ],
+   "v1_runs": [
+    {
+     "product 1": 68.0
+    },
+    {
+     "product 1": 72.0
+    },
+    {
+     "product 1": 59.0
+    }
+   ],
+   "v1_wall": 0.019638776779174805,
+   "v1": {
+    "product 1": 68.0
+   },
+   "notes": [],
+   "check": [],
+   "final": [
+    "product 1"
+   ],
+   "uses_ext": [],
+   "v2_runs": [
+    {
+     "product 1": 79.0
+    },
+    {
+     "product 1": 61.0
+    },
+    {
+     "product 1": 56.0
+    }
+   ],
+   "v2_wall": 0.0028259754180908203,
+   "v2_open": 1,
+   "v2": {
+    "product 1": 79.0
+   },
+   "v1_mean": 66.33333333333333,
+   "v2_mean": 65.33333333333333,
+   "verdict": "same"
+  },
+  {
+   "kind": "script",
+   "path": "examples/modelling_and_simulation/resource_states_overview_example.py",
+   "size": {
+    "resources": 3,
+    "processes": 6,
+    "products": 2
+   },
+   "uses": [
+    "BreakDownState",
+    "ChargingState",
+    "DistanceTimeModel",
+    "FunctionTimeModel",
+    "MaintenanceState",
+    "NonScheduledState",
+    "ProcessDependency",
+    "ProcessModel",
+    "ProductionProcess",
+    "Resource",
+    "SetupState",
+    "Source",
+    "TransportProcess"
+   ],
+   "v1_runs": [
+    {
+     "product_a": 158.0,
+     "product_b": 127.0
+    },
+    {
+     "product_a": 158.0,
+     "product_b": 127.0
+    },
+    {
+     "product_a": 158.0,
+     "product_b": 127.0
+    }
+   ],
+   "v1_wall": 0.6694200038909912,
+   "v1": {
+    "product_a": 158.0,
+    "product_b": 127.0
+   },
+   "notes": [
+    "worker dependencies: the worker comes to the station; the interaction node next to it and the worker's own process time are not translated"
+   ],
+   "check": [],
+   "final": [
+    "product_a",
+    "product_b"
+   ],
+   "uses_ext": [],
+   "v2_runs": [
+    {
+     "product_a": 150.0,
+     "product_b": 120.0
+    },
+    {
+     "product_a": 150.0,
+     "product_b": 120.0
+    },
+    {
+     "product_a": 150.0,
+     "product_b": 120.0
+    }
+   ],
+   "v2_wall": 0.45906901359558105,
+   "v2_open": 1531,
+   "v2": {
+    "product_a": 150.0,
+    "product_b": 120.0
+   },
+   "v1_mean": 285.0,
+   "v2_mean": 270.0,
+   "verdict": "same"
+  },
+  {
+   "kind": "script",
+   "path": "examples/modelling_and_simulation/rework_processes_example.py",
+   "size": {
+    "resources": 5,
+    "processes": 8,
+    "products": 1
+   },
+   "uses": [
+    "BreakDownState",
+    "FunctionTimeModel",
+    "ProcessModel",
+    "ProductionProcess",
+    "Resource",
+    "ReworkProcess",
+    "Source",
+    "TransportProcess"
+   ],
+   "v1_runs": [
+    {
+     "product1": 1626.0
+    },
+    {
+     "product1": 1659.0
+    },
+    {
+     "product1": 1623.0
+    }
+   ],
+   "v1_wall": 1.2377128601074219,
+   "v1": {
+    "product1": 1626.0
+   },
+   "notes": [
+    "rework rework_process2: non-blocking rework runs right after the failed step, not at the end",
+    "rework rework_process3: non-blocking rework runs right after the failed step, not at the end"
+   ],
+   "check": [],
+   "final": [
+    "product1"
+   ],
+   "uses_ext": [],
+   "v2_runs": [
+    {
+     "product1": 1692.0
+    },
+    {
+     "product1": 1650.0
+    },
+    {
+     "product1": 1653.0
+    }
+   ],
+   "v2_wall": 0.11625003814697266,
+   "v2_open": 333,
+   "v2": {
+    "product1": 1692.0
+   },
+   "v1_mean": 1636.0,
+   "v2_mean": 1665.0,
+   "verdict": "same"
+  },
+  {
+   "kind": "script",
+   "path": "examples/modelling_and_simulation/schedule_example.py",
+   "size": {
+    "resources": 8,
+    "processes": 3,
+    "products": 3
+   },
+   "uses": [
+    "DistanceTimeModel",
+    "FunctionTimeModel",
+    "Order",
+    "OrderSource",
+    "ProductionProcess",
+    "Resource",
+    "Schedule",
+    "TransportProcess"
+   ],
+   "v1_runs": [
+    {
+     "Product_A": 8.0,
+     "Product_B": 7.0,
+     "Product_C": 5.0
+    },
+    {
+     "Product_A": 8.0,
+     "Product_B": 7.0,
+     "Product_C": 5.0
+    },
+    {
+     "Product_A": 8.0,
+     "Product_B": 7.0,
+     "Product_C": 5.0
+    }
+   ],
+   "v1_wall": 0.010353803634643555,
+   "v1": {
+    "Product_A": 8.0,
+    "Product_B": 7.0,
+    "Product_C": 5.0
+   },
+   "notes": [
+    "schedule: ``plan(psd)`` gives it as a plan for the Replay policy"
+   ],
+   "check": [],
+   "final": [
+    "Product_A",
+    "Product_B",
+    "Product_C"
+   ],
+   "uses_ext": [],
+   "v2_runs": [
+    {
+     "Product_A": 8.0,
+     "Product_B": 7.0,
+     "Product_C": 5.0
+    },
+    {
+     "Product_A": 8.0,
+     "Product_B": 7.0,
+     "Product_C": 5.0
+    },
+    {
+     "Product_A": 8.0,
+     "Product_B": 7.0,
+     "Product_C": 5.0
+    }
+   ],
+   "v2_wall": 0.0012259483337402344,
+   "v2_open": 0,
+   "v2": {
+    "Product_A": 8.0,
+    "Product_B": 7.0,
+    "Product_C": 5.0
+   },
+   "v1_mean": 20.0,
+   "v2_mean": 20.0,
+   "verdict": "same"
+  },
+  {
+   "kind": "script",
+   "path": "examples/modelling_and_simulation/system_resource_with_chambers.py",
+   "size": {
+    "resources": 5,
+    "processes": 4,
+    "products": 1
+   },
+   "uses": [
+    "DistanceTimeModel",
+    "FunctionTimeModel",
+    "LotDependency",
+    "ProcessModel",
+    "ProductionProcess",
+    "Resource",
+    "Source",
+    "SystemResource",
+    "TransportProcess"
+   ],
+   "v1_runs": [
+    {
+     "product1": 2056.0
+    },
+    {
+     "product1": 2040.0
+    },
+    {
+     "product1": 1941.0
+    }
+   ],
+   "v1_wall": 0.9135129451751709,
+   "v1": {
+    "product1": 2056.0
+   },
+   "notes": [
+    "resource machine: input and output port lie at different locations; v2 uses the input location",
+    "several transport resources: v2 gives a transport to the first free one, v1 assigns it when requested"
+   ],
+   "check": [],
+   "final": [
+    "product1"
+   ],
+   "uses_ext": [
+    "batch"
+   ],
+   "v2_runs": [
+    {
+     "product1": 1968.0
+    },
+    {
+     "product1": 2020.0
+    },
+    {
+     "product1": 1992.0
+    }
+   ],
+   "v2_wall": 0.16502714157104492,
+   "v2_open": 4,
+   "v2": {
+    "product1": 1968.0
+   },
+   "v1_mean": 2012.3333333333333,
+   "v2_mean": 1993.3333333333333,
+   "verdict": "same"
+  },
+  {
+   "kind": "script",
+   "path": "examples/modelling_and_simulation/system_resource_with_robot_example.py",
+   "size": {
+    "resources": 6,
+    "processes": 6,
+    "products": 1
+   },
+   "uses": [
+    "DistanceTimeModel",
+    "FunctionTimeModel",
+    "ProcessModel",
+    "ProductionProcess",
+    "Resource",
+    "Source",
+    "SystemResource",
+    "TransportProcess"
+   ],
+   "v1_runs": [],
+   "v1_error": "AttributeError: 'Resource' object has no attribute 'router'",
+   "notes": [
+    "several transport resources: v2 gives a transport to the first free one, v1 assigns it when requested"
+   ],
+   "check": [],
+   "final": [
+    "product"
+   ],
+   "uses_ext": [],
+   "v2_runs": [
+    {
+     "product": 826.0
+    },
+    {
+     "product": 777.0
+    },
+    {
+     "product": 813.0
+    }
+   ],
+   "v2_wall": 0.050150156021118164,
+   "v2_open": 5,
+   "v2": {
+    "product": 826.0
+   },
+   "v1_mean": 0.0,
+   "v2_mean": 805.3333333333334,
+   "verdict": "v2 only"
+  },
+  {
+   "kind": "script",
+   "path": "examples/modelling_and_simulation/workpiece_carrier_example.py",
+   "size": {
+    "resources": 3,
+    "processes": 3,
+    "products": 1
+   },
+   "uses": [
+    "DistanceTimeModel",
+    "FunctionTimeModel",
+    "ProcessModel",
+    "ProductionProcess",
+    "Resource",
+    "Source",
+    "StoredPrimitive",
+    "ToolDependency",
+    "TransportProcess"
+   ],
+   "v1_runs": [
+    {
+     "product1": 2217.0
+    },
+    {
+     "product1": 2214.0
+    },
+    {
+     "product1": 2218.0
+    }
+   ],
+   "v1_wall": 1.251452922821045,
+   "v1": {
+    "product1": 2217.0
+   },
+   "notes": [
+    "tool workpice_carrier_1: held for the step it is needed in; its own trips from and to the storage are not simulated",
+    "several transport resources: v2 gives a transport to the first free one, v1 assigns it when requested"
+   ],
+   "check": [],
+   "final": [
+    "product1",
+    "workpice_carrier_1"
+   ],
+   "uses_ext": [],
+   "v2_runs": [
+    {
+     "product1": 2217.0
+    },
+    {
+     "product1": 2219.0
+    },
+    {
+     "product1": 2213.0
+    }
+   ],
+   "v2_wall": 0.1299128532409668,
+   "v2_open": 5,
+   "v2": {
+    "product1": 2217.0
+   },
+   "v1_mean": 2216.3333333333335,
+   "v2_mean": 2216.3333333333335,
+   "verdict": "same"
+  },
+  {
+   "kind": "script",
+   "path": "examples/process_models_and_system_resources_example.py",
+   "load_error": "no production system",
+   "verdict": "no model"
+  },
+  {
+   "kind": "script",
+   "path": "examples/simple_process_models_example.py",
+   "load_error": "no production system",
+   "verdict": "no model"
+  }
+ ]
+}

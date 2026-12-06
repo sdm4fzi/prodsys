@@ -1,0 +1,1248 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>prodsys v2 Rundgang</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: one chapter at a time under a sticky chapter bar; each chapter is text on the left
+   of a working visual. Shop-floor drawing conventions: places are boxes, pools are tiles,
+   tokens are chips, time runs left to right. */
+:root {
+  --bg: #f3f5f8; --panel: #ffffff; --ink: #17212b; --muted: #5b6978; --line: #d2d8df; --soft: #e8ecf1;
+  --accent: #1d5fb8; --accent-ink: #ffffff; --ok: #1c8556; --warn: #a96d05; --err: #bd382e;
+  --font: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #10151b; --panel: #171f29; --ink: #e5eaf0; --muted: #98a6b4; --line: #2b3642; --soft: #202a35;
+  --accent: #6ea8f2; --accent-ink: #0c141d; --ok: #4fc48c; --warn: #e2a843; --err: #f07d72; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #10151b; --panel: #171f29; --ink: #e5eaf0; --muted: #98a6b4; --line: #2b3642; --soft: #202a35;
+  --accent: #6ea8f2; --accent-ink: #0c141d; --ok: #4fc48c; --warn: #e2a843; --err: #f07d72; color-scheme: dark }
+* { box-sizing: border-box }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 var(--font) }
+.wrap { max-width: 1200px; margin: 0 auto; padding-left: 16px; padding-right: 16px }
+header.top { position: sticky; top: 0; z-index: 20; background: var(--panel); border-bottom: 1px solid var(--line) }
+header.top .wrap { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; padding-block: 8px }
+header.top h1 { font-size: 17px; font-weight: 600; margin: 0; letter-spacing: .01em }
+header.top h1 span { color: var(--muted); font-weight: 400 }
+nav { display: flex; gap: 2px; flex-wrap: wrap }
+nav a { padding: 5px 10px; border-radius: 4px; color: var(--muted); text-decoration: none; font-size: 14px; font-weight: 500 }
+nav a:hover { color: var(--ink); background: var(--soft) }
+nav a[aria-current="true"] { color: var(--accent-ink); background: var(--accent) }
+main { padding-block: 22px 60px }
+.chapter > h2 { font-size: 26px; font-weight: 600; margin: 0 0 4px; text-wrap: balance }
+.lead { color: var(--muted); max-width: 68ch; margin: 0 0 18px; font-size: 16px }
+h3 { font-size: 17px; font-weight: 600; margin: 26px 0 8px }
+h4 { font-size: 12px; font-weight: 600; margin: 0 0 6px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted) }
+p { margin: 0 0 10px; max-width: 72ch }
+code, .mono { font-family: var(--mono); font-size: .9em }
+button { font: inherit; color: inherit; cursor: pointer }
+.btn { border: 1px solid var(--line); background: var(--panel); border-radius: 4px; padding: 5px 11px; font-size: 14px; font-weight: 500 }
+.btn:hover { border-color: var(--accent) }
+.btn.on, .btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent) }
+.btn:focus-visible, nav a:focus-visible, tr[tabindex]:focus-visible, .fi:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }
+.row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 14px }
+.grid2 { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 16px; align-items: start }
+.grid2e { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start }
+@media (max-width: 860px) { .grid2, .grid2e { grid-template-columns: minmax(0, 1fr) } }
+.grid2.wide { grid-template-columns: minmax(0, 1fr) }
+.grid2.wide .now { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px }
+@media (max-width: 860px) { .grid2.wide .now { grid-template-columns: minmax(0, 1fr) } }
+.scroll { overflow-x: auto }
+table { border-collapse: collapse; width: 100%; font-size: 13.5px }
+th { text-align: left; font-weight: 600; color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .05em; padding: 5px 8px; border-bottom: 1px solid var(--line); white-space: nowrap }
+td { padding: 5px 8px; border-bottom: 1px solid var(--soft); vertical-align: top }
+td.num { text-align: right; font-variant-numeric: tabular-nums; font-family: var(--mono); font-size: 12.5px }
+tr.sel td { background: var(--soft) }
+tr[tabindex] { cursor: pointer }
+.pill { display: inline-block; font-size: 11.5px; font-weight: 600; padding: 1px 7px; border-radius: 10px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap }
+.pill.ok { color: var(--ok); border-color: var(--ok) } .pill.warn { color: var(--warn); border-color: var(--warn) } .pill.err { color: var(--err); border-color: var(--err) }
+.pill.acc { color: var(--accent); border-color: var(--accent) }
+ul.plain { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px }
+.next { margin-top: 28px; display: flex; justify-content: flex-end }
+
+/* five tables */
+.five { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin: 12px 0 6px }
+@media (max-width: 860px) { .five { grid-template-columns: repeat(2, minmax(0, 1fr)) } }
+.five div { background: var(--panel); border: 1px solid var(--line); border-top: 3px solid var(--accent); border-radius: 4px; padding: 9px 10px; font-size: 13.5px }
+.five b { display: block; font-size: 15px }
+.five span { color: var(--muted) }
+.rule { border-left: 3px solid var(--accent); padding: 8px 14px; background: var(--panel); font-size: 16px; font-weight: 500; max-width: 80ch; margin: 12px 0 }
+
+/* rule stepper */
+.scene { position: relative; min-width: 620px; height: 250px; background: var(--panel); border: 1px solid var(--line); border-radius: 6px }
+.sbox { position: absolute; border: 1.5px solid var(--line); border-radius: 4px; padding: 4px 6px; font-size: 12px; color: var(--muted); background: var(--bg) }
+.sbox b { color: var(--ink); font-size: 13px; display: block }
+.sbox.m { border-color: var(--ink) }
+.sbox .state { margin-top: 4px; font-family: var(--mono); font-size: 11.5px; color: var(--ink) }
+.ch { position: absolute; transform: translate(-50%, -50%); padding: 2px 8px; border-radius: 3px; font-size: 12px; font-weight: 600; white-space: nowrap; transition: left .7s ease, top .7s ease; z-index: 2 }
+.ch.tok { background: #2f6fd0; color: #fff } .ch.tok2 { background: #7f8fa3; color: #fff }
+.ch.mv { background: var(--panel); border: 1.5px solid #1f9d8a; color: var(--ink); border-radius: 12px }
+.ch.wk { background: var(--panel); border: 1.5px solid #7a5bd6; color: var(--ink); border-radius: 12px }
+@media (prefers-reduced-motion: reduce) { .ch { transition: none } }
+.checks { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 14px }
+.checks li { display: grid; grid-template-columns: 20px 1fr; gap: 6px }
+.checks .ok::before { content: "✔"; color: var(--ok) } .checks .no::before { content: "✘"; color: var(--err) } .checks .na::before { content: "→"; color: var(--accent) }
+.stephead { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap }
+.stephead .n { font-family: var(--mono); color: var(--muted); font-size: 13px }
+.stephead b { font-size: 18px }
+.dots { display: flex; gap: 4px } .dots i { width: 22px; height: 4px; background: var(--line); border-radius: 2px } .dots i.on { background: var(--accent) }
+
+/* player */
+.pick { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px }
+.pick .sep { width: 1px; background: var(--line); margin: 0 4px }
+.pl-head h3 { margin: 0 } .pl-head p { color: var(--muted); margin: 0 0 6px }
+.facts { display: flex; gap: 6px; flex-wrap: wrap; margin: 0 0 10px; padding: 0; list-style: none }
+.facts li { font-size: 12.5px; background: var(--soft); border-radius: 3px; padding: 2px 8px }
+.ctl { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 4px 0 10px }
+.ctl .clock { font-family: var(--mono); font-size: 14px; min-width: 122px; font-variant-numeric: tabular-nums }
+.ctl input[type=range] { flex: 1 1 220px; min-width: 140px; accent-color: var(--accent) }
+.ctl select { font: inherit; font-size: 13px; background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 4px; padding: 4px }
+.ctl label { font-size: 13px; color: var(--muted); display: flex; gap: 5px; align-items: center }
+.boardwrap { position: relative; min-width: var(--minw, 560px) }
+.board { display: grid; gap: 14px 12px; padding: 12px 10px 16px; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; align-items: start }
+.place { border: 1.5px solid var(--line); border-radius: 4px; background: var(--bg); padding: 4px 5px 5px; min-height: 84px; min-width: 0; position: relative }
+.dock { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 4px; min-height: 18px }
+.dock .mover { position: static }
+.pname { font-size: 11.5px; font-weight: 600; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.pname small { font-weight: 400 }
+.tiles { display: grid; gap: 3px; margin-top: 3px; grid-template-columns: repeat(auto-fill, minmax(min(132px, 100%), 1fr)) }
+.tile { border: 1px solid var(--line); border-left: 4px solid var(--c, var(--line)); border-radius: 3px; background: var(--panel); padding: 2px 5px; font-size: 11.5px; line-height: 1.3; min-width: 0 }
+.tile b { display: block; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.tile span { color: var(--muted); display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-height: 15px }
+.tile.busy { background: color-mix(in srgb, var(--c) 16%, var(--panel)) } .tile.busy span { color: var(--ink) }
+.tile.sub { border-style: dashed; border-left-style: solid }
+.toks { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 4px; min-height: 16px; align-items: center }
+.tk { font-family: var(--mono); font-size: 10px; line-height: 1.5; padding: 0 4px; border-radius: 2px; color: #fff; background: var(--c); white-space: nowrap }
+.tk.dot { width: 9px; height: 9px; padding: 0; border-radius: 50% }
+.tk.act { box-shadow: 0 0 0 2px var(--panel), 0 0 0 3.5px var(--c) }
+.more { font-size: 10.5px; color: var(--muted); font-family: var(--mono) }
+.float { position: absolute; inset: 0; pointer-events: none; overflow: hidden }
+.float > * { position: absolute; left: 0; top: 0; will-change: transform }
+.mover { font-size: 10.5px; font-weight: 600; padding: 0 6px; line-height: 1.55; border-radius: 9px; background: var(--panel); border: 1.5px solid var(--c, var(--muted)); white-space: nowrap }
+.mover.busy { background: color-mix(in srgb, var(--c) 22%, var(--panel)) }
+.freebar { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-top: 8px; font-size: 12px; color: var(--muted) }
+.freebar .tile { min-width: 120px }
+.typeleg { display: flex; gap: 10px; flex-wrap: wrap; font-size: 12px; color: var(--muted); margin-top: 8px }
+.typeleg i, .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; background: var(--c); margin-right: 4px; vertical-align: -1px }
+.now h4 { margin-top: 0 }
+.hlbox { border-left: 3px solid var(--accent); padding: 2px 0 2px 10px; margin-bottom: 12px }
+.hlbox b { display: block; font-size: 15.5px } .hlbox p { margin: 2px 0 0; font-size: 14px }
+.ev { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 6px; font-size: 13px }
+.ev li { display: grid; grid-template-columns: 8px 1fr; gap: 7px } .ev i { width: 8px; height: 8px; border-radius: 2px; background: var(--c); margin-top: 6px }
+.ev time { font-family: var(--mono); font-size: 11.5px; color: var(--muted) } .ev em { display: block; font-style: normal; color: var(--muted); font-size: 12px }
+.stops { display: grid; gap: 3px } .stops button { text-align: left; border: 0; background: none; padding: 3px 6px; border-radius: 3px; font-size: 13px; display: grid; grid-template-columns: 86px 1fr; gap: 6px }
+.stops button:hover { background: var(--soft) } .stops button.cur { background: var(--soft); font-weight: 600 } .stops time { font-family: var(--mono); font-size: 11.5px; color: var(--muted); padding-top: 2px }
+.ganttwrap { position: relative; margin-top: 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 6px }
+canvas.gantt { display: block; width: 100%; cursor: crosshair }
+.tip { position: absolute; z-index: 5; background: var(--ink); color: var(--bg); font-size: 12px; padding: 4px 8px; border-radius: 3px; pointer-events: none; max-width: 300px }
+.legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 12px; color: var(--muted); margin: 8px 2px 0 }
+.tabs { display: flex; gap: 6px; margin: 18px 0 8px; flex-wrap: wrap }
+.share { display: grid; grid-template-columns: 130px 1fr; gap: 3px 10px; align-items: center; font-size: 12.5px }
+.share .bar { display: flex; height: 14px; border-radius: 2px; overflow: hidden; background: var(--soft) } .share .bar i { background: var(--c); height: 100% }
+.note { font-size: 13px; color: var(--muted); max-width: 80ch }
+
+/* assignment */
+.cap td, .cap th { text-align: center } .cap td:first-child, .cap th:first-child { text-align: left }
+.chk { display: flex; gap: 8px; align-items: flex-start; font-size: 14px; margin-bottom: 6px } .chk input { margin-top: 4px; accent-color: var(--accent) }
+
+/* stages */
+.stagegrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px }
+@media (max-width: 860px) { .stagegrid { grid-template-columns: repeat(2, minmax(0, 1fr)) } }
+.kpi b { display: block; font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums } .kpi span { font-size: 12.5px; color: var(--muted) }
+.assume { display: flex; gap: 5px; flex-wrap: wrap } .assume span { font-size: 12.5px; padding: 1px 8px; border-radius: 10px; border: 1px dashed var(--warn); color: var(--warn) }
+.assume span.done { border: 1px solid var(--ok); color: var(--ok) }
+
+/* findings */
+.fi { display: grid; grid-template-columns: 78px 1fr; gap: 8px; width: 100%; text-align: left; border: 1px solid var(--line); border-left-width: 4px; background: var(--panel); border-radius: 4px; padding: 6px 9px; margin-bottom: 5px }
+.fi.error { border-left-color: var(--err) } .fi.warning { border-left-color: var(--warn) } .fi.info { border-left-color: var(--muted) }
+.fi.sel { outline: 2px solid var(--accent) } .fi code { font-size: 12px; color: var(--muted); display: block } .fi small { font-size: 11.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em }
+.fi.error small { color: var(--err) } .fi.warning small { color: var(--warn) } .fi.info small { color: var(--muted) }
+
+/* architecture */
+.arch { display: grid; grid-template-columns: minmax(0,1fr) 26px minmax(0,.7fr) 26px minmax(0,.8fr) 26px minmax(0,1fr) 26px minmax(0,1fr); gap: 0; align-items: center; min-width: 900px }
+.arch .col { display: grid; gap: 6px } .arch .ar { text-align: center; color: var(--muted); font-size: 18px }
+.abox { border: 1px solid var(--line); border-radius: 4px; background: var(--panel); padding: 7px 9px; font-size: 13px } .abox b { display: block } .abox span { color: var(--muted); font-size: 12px }
+.abox.core { border: 2px solid var(--accent) } .abox.todo { border-style: dashed }
+.back { margin-top: 6px; font-size: 12.5px; color: var(--muted); text-align: center; border-top: 1.5px dashed var(--line); padding-top: 4px; min-width: 900px }
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap"><h1>prodsys v2 <span>Rundgang</span></h1><nav id="nav"></nav></div></header>
+<main class="wrap">
+
+<section class="chapter" id="kern" data-title="Kern">
+  <h2>Fünf Tabellen, eine Regel</h2>
+  <p class="lead">Der Kern kennt keine Maschinen, Werker, Lose oder Pläne. Er kennt fünf Tabellen und prüft eine Regel. Alles andere ist eine Zeile in einer Tabelle.</p>
+  <div class="five">
+    <div><b>Pool</b><span>alles Zählbare, das Arbeit eine Zeit lang belegt: Maschine, Werker, Stapler, Werkzeug, Pufferplätze, WIP-Grenze</span></div>
+    <div><b>Token</b><span>alles, was fließt: Teil, Los, Tray, Container, Wartungsauftrag. Hat eine Menge, kann Tokens enthalten</span></div>
+    <div><b>Option</b><span>eine Zeile der Eignungstabelle: Schritt, Belegungen, Dauer, Rüstzustand, Ort, Verbrauch</span></div>
+    <div><b>Route</b><span>die Schritte, die ein Token noch braucht</span></div>
+    <div><b>Place</b><span>Ort mit Koordinaten, optional Verbindungen (Förderer)</span></div>
+  </div>
+  <div class="rule">Ein Bedarf (Token × Option) startet, wenn das Token am Ort ist und jede Belegungsgruppe einen freien, verfügbaren Pool hat.</div>
+  <h3>Die Regel an einem Los, Schritt für Schritt</h3>
+  <p>Los 17 (40 Stück, Familie A) soll gefräst werden. Die Zeile dazu: <span class="mono">Fräsen · M1 · Rüstzustand A · Phase 1 Laden mit Werker 6 min · Phase 2 automatisch 4 min je Stück</span>.</p>
+  <div class="grid2">
+    <div>
+      <div class="scroll"><div class="scene" id="scene"></div></div>
+      <div class="row" style="margin-top:10px">
+        <button class="btn" id="sPrev">Zurück</button><button class="btn primary" id="sNext">Weiter</button>
+        <div class="dots" id="sDots"></div>
+      </div>
+      <h3>Das Log bis hierher</h3>
+      <div class="scroll panel" style="padding:6px"><table id="sLog"></table></div>
+      <p class="note" style="margin-top:6px">Jede Zeile ist ein Intervall mit allen Beteiligten. Ein Plan hat dasselbe Format, echte Rückmeldedaten auch.</p>
+    </div>
+    <div class="panel">
+      <div class="stephead"><span class="n" id="sN"></span><b id="sTitle"></b></div>
+      <p id="sText" style="margin-top:6px"></p>
+      <h4 style="margin-top:12px">Was die Regel prüft</h4>
+      <ul class="checks" id="sChecks"></ul>
+      <p class="note" id="sWhy" style="margin-top:10px"></p>
+    </div>
+  </div>
+  <div class="next"><a class="btn primary" href="#zuordnung">Weiter: Zuordnung</a></div>
+</section>
+
+<section class="chapter" id="zuordnung" data-title="Zuordnung" hidden>
+  <h2>Implizit und explizit, dieselbe Tabelle</h2>
+  <p class="lead">Die Eignungstabelle kann aus Fähigkeiten entstehen oder direkt geschrieben werden. Zur Laufzeit ist beides dasselbe: Nachschlagen nach dem Schritt.</p>
+  <div class="grid2e">
+    <div>
+      <div class="panel">
+        <h4>Implizit: Fähigkeiten</h4>
+        <p class="note">Welche Maschine kann was. Klick die Kästchen an und ab.</p>
+        <div class="scroll"><table class="cap" id="capTable"></table></div>
+        <p class="note" style="margin-top:8px">Bedarf der Produkte: <span class="mono">Fräsen Gehäuse</span> braucht 3-Achs (4,0 min). <span class="mono">Fräsen Deckel</span> braucht 5-Achs (6,0 min).</p>
+      </div>
+      <div class="panel" style="margin-top:12px">
+        <h4>Explizit: direkte Zeilen</h4>
+        <div id="expl"></div>
+      </div>
+    </div>
+    <div class="panel">
+      <h4>Ergebnis: die Eignungstabelle des Kerns</h4>
+      <div class="scroll"><table id="optTable"></table></div>
+      <p class="note" style="margin-top:8px" id="optNote"></p>
+    </div>
+  </div>
+  <h3>Was das löst</h3>
+  <div class="scroll"><table>
+    <tr><th>Heute</th><th>In v2</th></tr>
+    <tr><td>Spritzguss: 4227 Prozesse für rund 30 Maschinen, weil es keine Dauer je Ressource für einen Prozess gibt</td><td>eine Zeile je Maschine × Artikel mit eigener Zykluszeit und Kavitätenzahl</td></tr>
+    <tr><td>Der Planer nutzt den Matcher nicht und rechnet die Zuordnung selbst nach</td><td>Simulation, Planer und Prüfer lesen dieselbe Tabelle</td></tr>
+    <tr><td>Matching zur Laufzeit über Klassen-Vergleiche und Dummy-Objekte</td><td>die Übersetzung läuft einmal vor dem Start, danach ist es ein Nachschlagen</td></tr>
+  </table></div>
+  <p class="note" style="margin-top:10px">Stand: Die explizite Form läuft im Spike. Der Übersetzer, der aus Fähigkeiten Zeilen erzeugt, ist noch nicht gebaut.</p>
+  <div class="next"><a class="btn primary" href="#szenarien">Weiter: Szenarien</a></div>
+</section>
+
+<section class="chapter" id="szenarien" data-title="Szenarien" hidden>
+  <h2>Elf Läufe, ein Kern</h2>
+  <p class="lead">Jeder Lauf hier ist ein echter Lauf des Spike-Kerns. Spiel ihn ab, spring zu den Haltepunkten oder geh Ereignis für Ereignis durch.</p>
+  <div id="player1"></div>
+  <div class="next"><a class="btn primary" href="#stufen">Weiter: Stufen</a></div>
+</section>
+
+<section class="chapter" id="stufen" data-title="Stufen" hidden>
+  <h2>Das Modell wächst mit der Planung</h2>
+  <p class="lead">Ein Fall in fünf Stufen: Gehäuse sägen, fräsen, montieren, 8 Aufträge. Jede Stufe ist die vorige plus wenige Zeilen. Was noch fehlt, ist eine benannte Annahme und kein Platzhalter.</p>
+  <div id="stageInfo"></div>
+  <div id="player2"></div>
+  <div class="next"><a class="btn primary" href="#pruefung">Weiter: Prüfung</a></div>
+</section>
+
+<section class="chapter" id="pruefung" data-title="Prüfung" hidden>
+  <h2>Alle Befunde auf einmal, mit Pfad und Hinweis</h2>
+  <p class="lead">Das Modell der letzten Stufe mit neun typischen Fehlern. Ein Aufruf liefert jeden Befund. Heute bricht die Validierung beim ersten Fehler ab.</p>
+  <div class="row" id="fFilter" style="margin-bottom:10px"></div>
+  <div class="grid2e">
+    <div id="fList"></div>
+    <div class="panel" id="fDetail" style="position:sticky; top:64px"></div>
+  </div>
+  <h3>Was der Prüfer kann, weil das Modell aus Tabellen besteht</h3>
+  <div class="scroll"><table>
+    <tr><th>Prüfung</th><th>Wie</th><th>Stand</th></tr>
+    <tr><td>Jeder Auftrag ist fertigbar</td><td>je Auftrag die Route ablaufen: Zeile vorhanden, Übergang möglich</td><td><span class="pill ok">gezeigt</span></td></tr>
+    <tr><td>Kalender passen zusammen</td><td>Arbeitsfenster aller Beteiligten einer Zeile schneiden</td><td><span class="pill ok">gezeigt</span></td></tr>
+    <tr><td>Last gegen Kapazität</td><td>erwartete Arbeit je Pool gegen verfügbare Zeit, vor jeder Simulation</td><td><span class="pill ok">gezeigt</span></td></tr>
+    <tr><td>Ursache statt Symptome</td><td>ein Befund je Ursache, mit Zahl der betroffenen Aufträge</td><td><span class="pill ok">gezeigt</span></td></tr>
+    <tr><td>Prüfung je Planungszweck</td><td>was für den Kapazitätsabgleich reicht, ist für die Feinplanung ein Fehler</td><td><span class="pill warn">teilweise</span></td></tr>
+    <tr><td>Verklemmung bei Schleifen mit endlichen Puffern</td><td>Zyklen im Materialfluss-Graphen</td><td><span class="pill">offen</span></td></tr>
+    <tr><td>Warum wartet dieses Token</td><td>Wartelisten des Kerns zur Laufzeit erklären</td><td><span class="pill">offen</span></td></tr>
+  </table></div>
+  <div class="next"><a class="btn primary" href="#aufbau">Weiter: Aufbau und Migration</a></div>
+</section>
+
+<section class="chapter" id="aufbau" data-title="Aufbau und Migration" hidden>
+  <h2>Schichten, und wie v1 hineinkommt</h2>
+  <p class="lead">Das Datenmodell darf beliebig reich sein. Es wird in die fünf Tabellen übersetzt. Alles dahinter liest nur die Tabellen.</p>
+  <div class="scroll">
+    <div class="arch">
+      <div class="col"><div class="abox"><b>v1-Modell</b><span>ProductionSystemData, bestehende Kundenmodelle</span></div><div class="abox"><b>v2-Modell in Stufen</b><span>grob bis fein, implizit und explizit</span></div><div class="abox"><b>Rückmeldedaten</b><span>BDE, MES</span></div></div>
+      <div class="ar">→</div>
+      <div class="col"><div class="abox"><b>Übersetzer</b><span>18 Beispielmodelle, drei Kundenmodelle</span></div><div class="abox todo"><b>Mining</b><span>aus Logs, im Spike gezeigt</span></div></div>
+      <div class="ar">→</div>
+      <div class="col"><div class="abox core"><b>Fünf Tabellen</b><span>Pool, Token, Option, Route, Place</span></div><div class="abox"><b>Prüfer</b><span>Befunde, Annahmen</span></div></div>
+      <div class="ar">→</div>
+      <div class="col"><div class="abox core"><b>Kern</b><span>Simulation</span></div><div class="abox"><b>Planer</b><span>Scheduler, Optimierer</span></div></div>
+      <div class="ar">→</div>
+      <div class="col"><div class="abox core"><b>Log = Plan</b><span>Intervalle mit allen Beteiligten</span></div><div class="abox"><b>Auswertung</b><span>Zeitanteile, Materialfluss, Kennzahlen</span></div><div class="abox"><b>v1-Ereignistabelle</b><span>für alles, was heute Ergebnisse liest</span></div></div>
+    </div>
+    <div class="back">Ein Plan geht als Regel zurück in den Kern (Plan nachfahren). Ein Log geht über das Mining zurück in die Tabellen.</div>
+  </div>
+  <h3>Migration der v1-Modelle</h3>
+  <p>Kurz: Ja, für die Modelldaten. Fast jedes v1-Konzept hat eine direkte Entsprechung. Der Übersetzer ist gebaut. 18 Beispielmodelle und die drei Kundenmodelle kommen ohne Fehler durch den Prüfer. Klick eine Zeile an.</p>
+  <div class="grid2">
+    <div class="scroll panel" style="padding:6px"><table id="migTable"></table></div>
+    <div class="panel" id="migDetail" style="position:sticky; top:64px"></div>
+  </div>
+  <h3>Frontend und Backend: was muss sich ändern?</h3>
+  <p>Wenig. Alle Systeme um prodsys teilen sich heute zwei Dinge: das v1-Modell und die Ereignistabelle. Für beide gibt es jetzt eine Brücke. Ein Test gibt die Tabelle eines v2-Laufs in die v1-Auswertung: Ausstoß und Zeitanteile stimmen mit dem v2-Log überein.</p>
+  <div class="scroll">
+    <div class="arch">
+      <div class="col"><div class="abox"><b>v1-Modell</b><span>wie heute gespeichert und bearbeitet</span></div></div>
+      <div class="ar">→</div>
+      <div class="col"><div class="abox"><b>to_model</b><span>Übersetzer</span></div></div>
+      <div class="ar">→</div>
+      <div class="col"><div class="abox core"><b>v2-Kern</b><span>fünf Tabellen, eine Regel</span></div></div>
+      <div class="ar">→</div>
+      <div class="col"><div class="abox"><b>to_frame</b><span>Log wird Ereignistabelle</span></div></div>
+      <div class="ar">→</div>
+      <div class="col"><div class="abox"><b>v1-Ereignistabelle</b><span>Auswertung, 3D-Ansicht, Speicher</span></div></div>
+    </div>
+  </div>
+  <div class="scroll" style="margin-top:12px"><table>
+    <tr><th>System</th><th>Hängt an v1 über</th><th>Mit der Brücke</th><th>Erst für das Tabellenmodell nötig</th></tr>
+    <tr><td><b>Frontend</b></td><td>Typen aus der Schnittstelle des Backends, Formulare je v1-Element, 3D-Ansicht spielt Ereignisse ab</td><td>bleibt, wie es ist</td><td>neue Modellierungsoberfläche: Stufen, Eignungstabelle</td></tr>
+    <tr><td><b>Backend: Speichern</b></td><td>v1-Modell als Schema, rund 15 Router, Werkzeuge für Agenten</td><td>bleibt, wie es ist</td><td>Speicher, Router und Werkzeuge neu</td></tr>
+    <tr><td><b>Backend: Lauf</b></td><td>Runner, Ereignistabelle, Fortschrittsbalken</td><td><b>eine Stelle tauschen</b>, Fortschritt neu anbinden</td><td></td></tr>
+    <tr><td><b>Auswertung</b></td><td>Ereignistabelle</td><td>bleibt. Drei kleine Stellen greifen in v1-Interna</td><td>direkt auf Intervallen rechnen</td></tr>
+    <tr><td><b>Planer</b></td><td>liest das v1-Modell, schreibt Schedule-Ereignisse</td><td>bleibt. v2 fährt den Plan als Regel nach</td><td>Tabellen direkt lesen</td></tr>
+    <tr><td><b>Materialfluss, Optimierung</b></td><td>Interna des v1-Simulators</td><td>laufen weiter auf v1 oder werden angepasst</td><td>Eignung steht in der Tabelle</td></tr>
+  </table></div>
+  <div class="grid2e" style="margin-top:14px">
+    <div class="panel">
+      <h4>Was in der Ereignistabelle aus v2 fehlt</h4>
+      <ul class="plain">
+        <li>Laden und Entladen als eigene Zustände. In v2 ist die Handhabung Teil des Transports.</li>
+        <li>Leerlauf und „wartet auf Transport“. In v2 ist das die Zeit, die kein Intervall abdeckt.</li>
+        <li>Puffer und Ports als Orte. v2 nennt die Ressource.</li>
+        <li>Mit dem Analytics-Paket und der 3D-Ansicht ist die Tabelle noch nicht getestet.</li>
+      </ul>
+    </div>
+    <div class="panel">
+      <h4>Grenze der Brücke</h4>
+      <p>Sie kann nur, was v1 ausdrücken kann. Stufenweises Modellieren, Eignungstabelle, Vorranggraph, Touren und der Prüfer mit Pfad und Hinweis kommen erst mit einer eigenen Oberfläche beim Nutzer an. Das ist eine Produktentscheidung, kein technischer Zwang.</p>
+    </div>
+  </div>
+  <h3 style="margin-top:22px">Verhalten gegen v1</h3>
+  <p>Dasselbe Modell läuft in v1 und, übersetzt, in v2: fünf Modelldateien und 13 Beispielskripte, fünf Zufallsstarts je Seite, 5 000 Minuten. Die Zufallszahlen können nicht gleich sein, deshalb steht daneben, wie stark v1 selbst zwischen den Starts schwankt.</p>
+  <div class="scroll"><table id="cmp"></table></div>
+  <div class="grid2e" style="margin-top:14px">
+    <div class="panel">
+      <h4>Was der Vergleich gefunden hat</h4>
+      <ul class="plain">
+        <li><b>Ursache der doppelten Stückzahl.</b> Der Spike hat an Maschinen mit mehreren Plätzen Aufträge überholen lassen, die kein Rüsten brauchten, und während des Rüstens auf dem zweiten Platz weitergearbeitet. Beides ist korrigiert: Die Reihenfolge gehört der Regel, und eine Maschine, die rüstet, arbeitet nicht.</li>
+        <li><b>v1 misst Wege zwischen Puffern.</b> Nicht zwischen Ressourcen. Der Übersetzer nimmt jetzt den Ort des Eingangspuffers.</li>
+        <li><b>Rest der Abweichung.</b> v2 gibt einen Transport dem ersten freien Fahrzeug, v1 legt das Fahrzeug bei der Anfrage fest. Und „kürzeste Schlange“ zählt in v2 auch, was unterwegs und in Arbeit ist.</li>
+      </ul>
+    </div>
+    <div class="panel">
+      <h4>Einordnung der 18 Modelle</h4>
+      <ul class="plain">
+        <li><b>Zwölf Modelle</b> liegen im Ausstoß innerhalb von 10 %, acht davon innerhalb von 2 %.</li>
+        <li><b>Montage.</b> v1 zählt verbaute Komponenten als Ausstoß, in v2 enden sie im Elternteil. Das Endprodukt stimmt.</li>
+        <li><b>Ungeklärt:</b> AGV-Laden und Link-Transport mit Fähigkeiten weichen deutlich ab.</li>
+        <li><b>Zwei Modelle</b> bleiben in beiden Kernen stecken.</li>
+      </ul>
+    </div>
+  </div>
+  <h3 style="margin-top:22px">Die drei Kundenmodelle</h3>
+  <p>Die Modelle bleiben lokal. Hier stehen nur Größen und Ergebnisse.</p>
+  <div class="scroll"><table>
+    <tr><th>Fall</th><th>Größe</th><th>Ergebnis</th></tr>
+    <tr><td><b>Sensormontage</b></td><td>71 Pools, 457 Zeilen, 40 Aufträge mit 301 Produkten</td><td>Ohne Prüffehler, alle Produkte fertig. Arbeitsstunden je Station gleich v1. Gesamtdauer 16 statt 28 bis 30 Stunden, weil die Tray-Regeln fehlen</td></tr>
+    <tr><td><b>Sondercontainerbau</b></td><td>24 Ressourcen, 16 Aufträge, Schichtkalender</td><td>Ohne Prüffehler. Ohne den Plan der Plattform stauen sich alle Aufträge am ersten Montageplatz. v1 läuft die Datei lokal nicht</td></tr>
+    <tr><td><b>Spritzguss</b></td><td>1 044 Pools, 5 106 Zeilen, 251 Auftragslose mit 1,6 Mio. Stück</td><td>In 0,5 Sekunden übersetzt, ohne Prüffehler, alle Lose fertig. Dem Export fehlen Quellen und Senken, also kein Vergleich</td></tr>
+  </table></div>
+  <p class="note" style="margin-top:8px">Zeiten, Varianten, Phasen und Qualifikationen kommen richtig an. Was fehlt, ist die Flusssteuerung über Trays: Ein Los hält seinen Pufferplatz, bis das letzte Stück weg ist.</p>
+  <div class="next"><a class="btn primary" href="#ebenen">Weiter: Ebenen</a></div>
+</section>
+
+<section class="chapter" id="ebenen" data-title="Ebenen" hidden>
+  <h2>Zelle, Werk, Netzwerk: dieselben Tabellen</h2>
+  <p class="lead">Die Tabellen haben keine Ebene eingebaut. Was ein Pool oder ein Token ist, legt das Modell fest.</p>
+  <div class="scroll"><table>
+    <tr><th>Ebene</th><th>Pool</th><th>Token</th><th>Ort</th><th>Zeile der Eignungstabelle</th><th>Stand</th></tr>
+    <tr><td><b>Zelle</b></td><td>Maschine, Roboter, Werker, WIP-Grenze</td><td>Teil</td><td>Station</td><td>Schritt × Maschine mit Phasen</td><td><span class="pill ok">gezeigt</span> <a href="#szenarien" data-open="zelle">Zelle</a></td></tr>
+    <tr><td><b>Linie, Werkstatt</b></td><td>Station, Werkzeug, Werker, Pufferplatz</td><td>Los, Tray, Nutzen</td><td>Station, Band</td><td>Artikel × Maschine × Werkzeug</td><td><span class="pill ok">gezeigt</span> <a href="#szenarien" data-open="elektronik">Elektronik</a></td></tr>
+    <tr><td><b>Werk, grob</b></td><td>Linie oder Bereich mit Kapazität</td><td>Auftrag</td><td>ein Ort</td><td>Auftrag × Bereich</td><td><span class="pill ok">gezeigt</span> <a href="#stufen">Stufe S0</a></td></tr>
+    <tr><td><b>Netzwerk</b></td><td>Werk, Hub-Team, Tore</td><td>Kundenauftrag in Paletten, Rohmaterial</td><td>Standort</td><td>Produkt × Werk</td><td><span class="pill ok">gezeigt</span> <a href="#szenarien" data-open="netzwerk">Netzwerk</a></td></tr>
+    <tr><td><b>Logistik</b></td><td>LKW, Rampe, Lagerplatz, Fahrer</td><td>Sendung, Ladungsträger</td><td>Lager, Rampe, Kunde</td><td>Transport je Relation, Tour je Fahrzeug</td><td><span class="pill ok">gezeigt</span> <a href="#szenarien" data-open="touren">Touren</a></td></tr>
+  </table></div>
+  <div class="grid2e" style="margin-top:16px">
+    <div class="panel">
+      <h4>Was im Netzwerk-Lauf zu sehen ist</h4>
+      <ul class="plain" id="netFacts"></ul>
+      <p style="margin-top:10px"><a class="btn" href="#szenarien" data-open="netzwerk">Netzwerk-Lauf ansehen</a></p>
+    </div>
+    <div class="panel">
+      <h4>Logistik: was seit dem Review dazukam</h4>
+      <ul class="plain">
+        <li><b>Touren und Ladekapazität.</b> Ein Fahrzeug hat eine Kapazität je Größe (Paletten, Gewicht). Es nimmt mehrere Sendungen mit und hält je Abholort und Ziel einmal. Im Lauf: 176 statt 198 Stunden beladen, 128 statt 163 Stunden leer.</li>
+        <li><b>Abfahrtsregel.</b> Sofort fahren oder auf 24 Paletten warten ist eine austauschbare Regel, ebenso die Reihenfolge der Halte.</li>
+        <li><b>Bestandsführung.</b> Material liegt mit Menge im Bestand und wird stückweise entnommen. Fällt Bestand plus offene Lieferung auf den Meldebestand, wird nachbestellt.</li>
+        <li><b>Hineinzoomen.</b> Werk A ist im Lauf einmal ein Pool und einmal sein Detailmodell mit zwei Spritzgießmaschinen, Montage und Stapler. Das Netzwerk außen bleibt gleich: Das Werk ist eine Region mit einem Tor.</li>
+      </ul>
+      <p style="margin-top:10px"><a class="btn" href="#szenarien" data-open="touren">Touren-Lauf ansehen</a></p>
+      <p class="note" style="margin-top:10px">Noch nicht enthalten: Tourenoptimierung (die Tour entsteht aus einfachen Regeln), Zeitfenster beim Kunden, Bestände je Lagerort unter einem Materialnamen.</p>
+    </div>
+  </div>
+  <div class="next"><a class="btn primary" href="#offen">Weiter: Offene Punkte</a></div>
+</section>
+
+<section class="chapter" id="offen" data-title="Stand" hidden>
+  <h2>Stand: Review, Paket, Challenge</h2>
+  <p class="lead">Alle Punkte aus den beiden Listen laufen jetzt im Spike-Kern. Der Kern hat dafür keine neuen Begriffe bekommen, sondern Spalten in den fünf Tabellen.</p>
+  <div class="scroll"><table>
+    <tr><th>Punkt</th><th>Vorher</th><th>Jetzt</th><th>Ergebnis im Lauf</th></tr>
+    <tr><td><b>Zeitmodelle</b></td><td>Python-Funktionen</td><td>Daten: Mittelwert, Anteil je Stück, Verteilung oder Messwerte. Ein Schalter rechnet alles mit dem Erwartungswert.</td><td>dasselbe Modell: deterministisch 15,4 min Durchlaufzeit, stochastisch im Mittel 33,1 min (20 Läufe, 20 bis 66)</td></tr>
+    <tr><td><b>Mengen</b></td><td>keine Teil- und Restmengen, kein Ausschuss, keine Fläche</td><td>Transferlose, Ausschussanteil je Zeile, Entnahme nach Stück mit Rest im Bestand, Pools zählen Fläche, Stück oder Paletten</td><td>400 Stück: 388 gut, 12 Ausschuss, fertig nach 242 statt 279 min <a href="#szenarien" data-open="mengen">Lauf</a></td></tr>
+    <tr><td><b>Bindung</b></td><td>Schritte früh, Transporte spät</td><td>Schritte wahlweise spät: Der Auftrag wartet im gemeinsamen Puffer, die erste freie Maschine nimmt ihn</td><td>zwei ungleiche Maschinen: 12,6 statt 13,0 min Durchlaufzeit</td></tr>
+    <tr><td><b>Getaktete Linie</b></td><td>über gleich lange Phasen angenähert</td><td>Stationen takten gemeinsam. Eine unfertige Station, ein gestörter Roboter oder ein voller Übergabeplatz stoppt die Linie, mit Ursache im Log</td><td>56 statt 60 Karossen je Stunde, 13 Stopps an Station 3 <a href="#szenarien" data-open="taktlinie">Lauf</a></td></tr>
+    <tr><td><b>Förderer</b></td><td>Plätze ohne Teilung und Geschwindigkeit</td><td>Länge, Geschwindigkeit, Teilung. Staut auf oder bleibt stehen, die Reihenfolge bleibt erhalten</td><td>langsame Folgestation: Förderer voll, 23 Linienstopps „blockiert“</td></tr>
+    <tr><td><b>Verfügbarkeit</b></td><td>kein Teilausfall, kein Werkerwechsel, kein Laden</td><td>einzelne Einheiten fallen aus, Übergabe an den Kollegen bei Schichtende, kleinere Nachtbesetzung, Laden nach Betriebszeit, Anfahren nach Störung, Störung eines einzelnen Prozesses</td><td>10-Stunden-Auftrag über den Schichtwechsel: fertig nach 16,7 statt 32,7 Stunden</td></tr>
+    <tr><td><b>Vorranggraph</b></td><td>Route ist eine Liste</td><td>Route ist Liste oder Graph. Nacharbeit wird in den Graphen eingefügt. Mehrere Gewerke können gleichzeitig am selben Stück arbeiten</td><td>24 Sensoren in 8 verschiedenen Montagefolgen <a href="#szenarien" data-open="montage">Lauf</a></td></tr>
+    <tr><td><b>Logistik</b></td><td>ein Token je Fahrt, kein Bestand, kein Zoom</td><td>Touren mit Ladekapazität, Meldebestand, Werk als Region mit Detailmodell</td><td>LKW 22 % weniger Leerfahrzeit <a href="#szenarien" data-open="touren">Lauf</a></td></tr>
+    <tr><td><b>Übersetzer aus v1</b></td><td>fehlt</td><td>Abhängigkeiten, Lose, Links, Prozessmodelle, Schedule, Aufträge</td><td>18 Beispielmodelle und drei Kundenmodelle ohne Prüffehler <a href="#aufbau">Vergleich</a></td></tr>
+    <tr><td><b>Verhalten gegen v1</b></td><td>nicht geprüft</td><td>geprüft an allen 48 Beispielen aus v1</td><td>28 mit gleichem Ausstoß, zwei weichen ab und sind erklärt, eines ist in beiden Kernen instabil, sieben laufen nur in v2 <a href="#runde3">Runde 3</a></td></tr>
+  </table></div>
+
+  <h3 style="margin-top:22px">Zweige als Tokens oder Vorranggraph: der Unterschied</h3>
+  <div class="grid2e">
+    <div class="panel">
+      <h4>Zweige als eigene Tokens: die Stückliste</h4>
+      <p>Gehäuse, Platine und Optik sind eigene Tokens. Jedes hat seine eigene Fertigungsfolge, wird angeliefert, liegt im Puffer. Ein Montageschritt <i>verbraucht</i> sie. Das geht über beliebig viele Stufen: Die Optik verbraucht selbst Linse und Halter.</p>
+      <p style="margin-top:8px">Das beantwortet: <b>Was</b> wird in <b>was</b> eingebaut, und wann ist es da?</p>
+    </div>
+    <div class="panel">
+      <h4>Vorranggraph: die Reihenfolge an einem Stück</h4>
+      <p>Für ein Token ist die Reihenfolge der Schritte nicht fest. Der Graph sagt nur, was vor was fertig sein muss. Der Kern startet, was erlaubt ist, und die Regel wählt Schritt und Station zusammen.</p>
+      <p style="margin-top:8px">Das beantwortet: In <b>welcher Reihenfolge</b> darf montiert werden, und was geht gleichzeitig?</p>
+    </div>
+  </div>
+  <div class="panel" style="margin-top:14px">
+    <h4>Beides zusammen im Sensor-Lauf</h4>
+    <div class="scroll"><svg viewBox="0 0 720 150" style="min-width:640px; width:100%; max-width:860px; font: 12px var(--font)" role="img" aria-label="Vorranggraph der Sensor-Endmontage">
+      <defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="var(--muted)"/></marker></defs>
+      <g stroke="var(--muted)" stroke-width="1.2" fill="none" marker-end="url(#arr)">
+        <path d="M86,75 L132,40"/><path d="M86,75 L132,110"/><path d="M238,35 L282,35"/><path d="M238,42 L282,104"/><path d="M238,112 L282,112"/>
+        <path d="M388,35 L432,68"/><path d="M388,112 L432,82"/><path d="M518,75 L552,75"/><path d="M618,75 L652,75"/>
+      </g>
+      <g fill="var(--panel)" stroke="var(--line)">
+        <rect x="6" y="60" width="80" height="30" rx="4"/><rect x="134" y="20" width="104" height="30" rx="4"/><rect x="134" y="97" width="104" height="30" rx="4"/>
+        <rect x="284" y="20" width="104" height="30" rx="4"/><rect x="284" y="97" width="104" height="30" rx="4"/><rect x="434" y="60" width="84" height="30" rx="4"/>
+        <rect x="554" y="60" width="64" height="30" rx="4"/><rect x="654" y="60" width="60" height="30" rx="4"/>
+      </g>
+      <g fill="var(--ink)" text-anchor="middle">
+        <text x="46" y="79">Basis</text><text x="186" y="39">Platine</text><text x="186" y="116">Optik</text><text x="336" y="39">Verdrahten</text>
+        <text x="336" y="116">Justieren</text><text x="476" y="79">Abdichten</text><text x="586" y="79">Test</text><text x="684" y="79">Packen</text>
+      </g>
+      <g fill="var(--muted)" text-anchor="middle" style="font-size:11px">
+        <text x="46" y="104">+ Gehäuse</text><text x="186" y="14">+ Platine</text><text x="186" y="141">+ Optik</text><text x="336" y="14">+ 2 Kabel</text>
+      </g>
+    </svg></div>
+    <p class="note">Die Zeilen mit „+“ verbrauchen ein Bauteil aus dem Supermarkt. Platine und Optik dürfen in beliebiger Reihenfolge montiert werden. Schlägt der Test fehl, kommen „Neu abdichten“ und ein zweiter Test dazu. Aus dem Log lässt sich der Graph zurückgewinnen: 8 von 9 Knoten stimmen, einer ist strenger, weil eine erlaubte Reihenfolge im Lauf nie gewählt wurde.</p>
+    <p style="margin-top:8px"><a class="btn" href="#szenarien" data-open="montage">Montage-Lauf ansehen</a></p>
+  </div>
+
+  <div class="grid2e" style="margin-top:14px">
+    <div class="panel">
+      <h4>Deine Antworten, so habe ich sie umgesetzt</h4>
+      <ul class="plain">
+        <li><b>Stufen.</b> Die fünf Stufen bleiben.</li>
+        <li><b>Planungsfragen.</b> prodsys v2 ist Modell und Simulation. Planer lesen die Tabellen von außen.</li>
+        <li><b>Datenmodell.</b> Darf brechen. Das v1-Modell kann über den Übersetzer als zweite Eingabeform bleiben.</li>
+        <li><b>v1-Ergebnisse.</b> Plausibel und erklärt, siehe Vergleich.</li>
+        <li><b>Mengen.</b> Teilmengen, Ausschuss und Fläche sind drin.</li>
+        <li><b>Logistik.</b> Touren und Ladekapazität sind drin.</li>
+        <li><b>Vorranggraph.</b> Ist drin, zusammen mit mehrstufiger Stückliste.</li>
+      </ul>
+    </div>
+    <div class="panel">
+      <h4>Was weiter offen ist</h4>
+      <div class="scroll"><table>
+        <tr><td><b>Stand</b></td><td>Paket mit rund 4 100 Zeilen und 108 Tests. Nichts committet</td></tr>
+        <tr><td><b>Übersetzer</b></td><td>Tray-Regeln, Zellen, Lade- und Entladeprozesse fehlen</td></tr>
+        <tr><td><b>Vergleich</b></td><td>zwei Modelle mit ungeklärter Abweichung</td></tr>
+        <tr><td><b>Ereignistabelle</b></td><td>nicht mit Analytics-Paket und 3D-Ansicht getestet</td></tr>
+        <tr><td><b>Prüfer</b></td><td>keine Verklemmungs-Prüfung</td></tr>
+        <tr><td><b>Taktlinie</b></td><td>fester Takt. Fließband mit Abdriften der Werker fehlt</td></tr>
+        <tr><td><b>Touren</b></td><td>Regeln, keine Optimierung</td></tr>
+        <tr><td><b>Zufall</b></td><td>ein Zufallsstrom für alles</td></tr>
+        <tr><td><b>Mining</b></td><td>nur an simulierten Logs gezeigt</td></tr>
+      </table></div>
+    </div>
+  </div>
+
+  <h3 style="margin-top:22px">Aufbau des Pakets</h3>
+  <p>Aus sieben Dateien ist ein Paket geworden. Der Kern ist klein, alles andere hängt an ihm und lässt sich einzeln lesen und prüfen.</p>
+  <div class="scroll"><table>
+    <tr><th>Teil</th><th>Inhalt</th><th class="num">Zeilen</th></tr>
+    <tr><td><b>Spalten</b></td><td>Pool, Option, Token, Zeitmodell</td><td class="num">250</td></tr>
+    <tr><td><b>Kern</b></td><td>Ereignisschleife und die Regel</td><td class="num">630</td></tr>
+    <tr><td><b>Vier Bausteine des Kerns</b></td><td>Verfügbarkeit, Material, Route, Freigabe</td><td class="num">460</td></tr>
+    <tr><td><b>Entscheidungen</b></td><td>als Klasse oder als Daten: Wahl der Ressource, Reihenfolge, Helfer, Tour</td><td class="num">260</td></tr>
+    <tr><td><b>Erweiterungen</b></td><td>Taktlinie, Förderer, Tour, Batch. Jede beantwortet bis zu fünf Fragen des Kerns</td><td class="num">500</td></tr>
+    <tr><td><b>Modell, Prüfer, Wartegründe</b></td><td>ein Modell ist eine Datei, 34 geprüfte Fehlerbilder</td><td class="num">900</td></tr>
+    <tr><td><b>Brücke zu v1</b></td><td>Modell hinein, Ereignistabelle heraus</td><td class="num">850</td></tr>
+    <tr><td><b>Tests</b></td><td>108 Tests in 1,5 Sekunden, Ergebnisse der Szenarien als Referenz</td><td class="num">1 100</td></tr>
+  </table></div>
+  <p class="note" style="margin-top:8px">Eine neue Ablauflogik ist eine Datei, die sich über eine Spalte einschaltet. Ein Test zeigt das mit 15 Zeilen, ohne Änderung am Kern. Eine neue Regel ist ein Eintrag in einer Tabelle.</p>
+
+  <h3 style="margin-top:22px">Neu in dieser Runde</h3>
+  <div class="scroll"><table>
+    <tr><th>Punkt</th><th>Spalte oder Regel</th><th>Im Test</th></tr>
+    <tr><td><b>Batch</b></td><td>Mindest- und Höchstmenge, sortenrein, Geduld</td><td>Ofen wartet auf drei Teile und startet nach 25 Minuten auch mit einem</td></tr>
+    <tr><td><b>Zeitfenster</b></td><td>am Auftrag</td><td>LKW wartet an der Rampe oder liefert verspätet, beides steht im Log</td></tr>
+    <tr><td><b>Halte-Reihenfolge</b></td><td>Regel: nächster Halt oder frühestes Fensterende</td><td>liefert zuerst, wo das Fenster zuerst schließt</td></tr>
+    <tr><td><b>Fahrplan</b></td><td>am Fahrzeug</td><td>Milkrun fährt alle 300 Minuten und nimmt mit, was sich gesammelt hat</td></tr>
+    <tr><td><b>Helferwahl</b></td><td>Regel: nächster, erster, am wenigsten eingesetzt</td><td>Arbeit verteilt sich auf zwei Werker</td></tr>
+    <tr><td><b>Kampagnen</b></td><td>Reihenfolgeregel</td><td>zwei statt sechs Rüstvorgänge</td></tr>
+    <tr><td><b>Wegetabelle</b></td><td>Entfernungen als Tabelle</td><td>Straßenentfernung statt Luftlinie</td></tr>
+  </table></div>
+
+  <h3 style="margin-top:22px">Challenge: was noch nicht geht</h3>
+  <p>Je Fall das kleinste Werk, das ihn zeigt. Gemessen, nicht geschätzt.</p>
+  <div class="scroll"><table>
+    <tr><th>Fall</th><th>Urteil</th><th>Was im Lauf passiert</th></tr>
+    <tr><td>Eilauftrag unterbricht laufenden Auftrag</td><td><b>fehlt</b></td><td>Priorität sortiert die Schlange, sie unterbricht nicht</td></tr>
+    <tr><td>Höchste Liegezeit zwischen zwei Schritten</td><td><b>fehlt</b></td><td>nichts begrenzt die Wartezeit, der Verstoß steht nur im Log</td></tr>
+    <tr><td>Fahrzeuge blockieren sich im Gang</td><td><span class="pill ok">geht seit Runde 3</span></td><td>ein Gang mit Kapazität ist ein Pool, das zweite Fahrzeug wartet 90 Minuten am Ende der Spur <a href="#runde3">Runde 3</a></td></tr>
+    <tr><td>Ofenlauf dauert so lang wie das längste Rezept</td><td><b>fehlt</b></td><td>ein Batch entsteht je Zeile, die Dauer kommt vom ersten Teil</td></tr>
+    <tr><td>Werker mit unterschiedlicher Leistung</td><td>Umweg</td><td>die Dauer hängt an der Zeile: eine Zeile je Werker</td></tr>
+    <tr><td>Alternative Arbeitspläne</td><td>Umweg</td><td>zweite Zeile, die ihre Folgeschritte einfügt. Die Wahl schaut nur auf den ersten Schritt</td></tr>
+    <tr><td>Tausende wartende Teile vor einer stehenden Maschine</td><td>langsam</td><td>3 000 Teile brauchen 2 Sekunden, weil jede Ankunft die ganze Schlange neu anbietet</td></tr>
+    <tr><td>Tray-Regeln aus der Sensormontage</td><td><b>fehlt</b></td><td>das Los gibt seinen Pufferplatz zu früh frei, der Engpass läuft zu 91 statt 56 %</td></tr>
+  </table></div>
+  <div class="panel" style="margin-top:14px">
+    <h4>Was sich lohnt mitzunehmen</h4>
+    <ol class="plain" style="padding-left:18px">
+      <li><b>Tray-Regeln.</b> Größter Unterschied zum Kundenfall. Passt als Erweiterung.</li>
+      <li><b>Schlange nicht jedes Mal ganz anbieten.</b> Kleine Änderung im Kern, nötig für große Modelle.</li>
+      <li><b>Unterbrechung durch Eilauftrag oder Wartung.</b> Eingriff im Kern. Die Mechanik gibt es schon für Störungen.</li>
+      <li><b>Dauer abhängig vom Helfer und vom Batch-Inhalt.</b> Eine Stelle im Kern.</li>
+      <li><b>Höchste Liegezeit.</b> Als Erweiterung: Danach Nacharbeit oder Ausschuss.</li>
+      <li><b>Wege mit Kapazität.</b> Nur wenn Fahrzeugverkehr wirklich Thema wird.</li>
+      <li><b>Szenario als Basis plus Zeilenänderungen.</b> Die Form, in der ein Agent Varianten beschreibt.</li>
+    </ol>
+  </div>
+  <div class="next"><a class="btn primary" href="#runde3">Weiter: Runde 3</a></div>
+</section>
+
+<section class="chapter" id="runde3" data-title="Runde 3" hidden>
+  <h2>Runde 3: alle v1-Szenarien, Erweiterungen, Agenten, Zustand</h2>
+  <p class="lead">Drei Fragen: Laufen alle v1-Szenarien? Fügen sich Erweiterungen ein, ohne dass v2 wie v1 wird? Passt es für KI-Agenten? Dazu die Nähte nach außen und der Zustand als Daten.</p>
+
+  <h3>Alle 48 Beispiele aus v1</h3>
+  <div class="stagegrid">
+    <div class="panel kpi"><b>39</b><span>haben ein ladbares v1-Modell, alle übersetzen</span></div>
+    <div class="panel kpi"><b>38</b><span>bestehen den Prüfer und laufen</span></div>
+    <div class="panel kpi"><b>28</b><span>gleicher Ausstoß wie v1, 20 davon innerhalb von 5 %</span></div>
+    <div class="panel kpi"><b>6×</b><span>schneller im Median (1,5- bis 11-mal)</span></div>
+  </div>
+  <div class="scroll"><table>
+    <tr><th>Urteil</th><th>Anzahl</th><th>Was dahinter steht</th></tr>
+    <tr><td><span class="pill ok">gleich</span></td><td>28</td><td>Ausstoß über drei Zufallsstarts innerhalb der Streuung, größte Abweichung 13 %</td></tr>
+    <tr><td><span class="pill warn">weicht ab</span></td><td>2</td><td>Ein Link-Förderer, der nicht fährt: v1 kennt dort keine Leerfahrt, der Übersetzer schreibt einen Hinweis. Ein Fahrzeug, das in beiden Kernen zu 100 % belegt ist: gleiche Fahrzeit je Abschnitt, die Reihenfolge der wartenden Transporte entscheidet</td></tr>
+    <tr><td><span class="pill warn">instabil</span></td><td>1</td><td>überlastetes Modell, staut in beiden Kernen, die Starts streuen stärker als die Kerne</td></tr>
+    <tr><td><span class="pill acc">nur v2</span></td><td>7</td><td>v1 bricht ab oder liefert nichts: Link-Förderer, Ports, Zellen mit Roboter, zwei Tutorial-Konfigurationen</td></tr>
+    <tr><td><span class="pill">ungültig</span></td><td>1</td><td>ein Prozess ohne Ressource, beide Kerne lehnen ab</td></tr>
+    <tr><td><span class="pill">kein Modell</span></td><td>9</td><td>Optimierungs-Szenarien ohne Ressourcen, altes Schema, Skripte, die v1 selbst ablehnt oder die nie simulieren</td></tr>
+  </table></div>
+  <p class="note" style="margin-top:8px">Die beiden ungeklärten Abweichungen aus Runde 2 (AGV-Laden, Link-Transport mit Fähigkeiten) stehen jetzt bei „gleich“. Ursache beim Link-Transport: Die Fahrzeuge verließen in v2 ihr Wegenetz und fuhren geradeaus.</p>
+
+  <h3 style="margin-top:22px">Eine Erweiterung ist eine Datei</h3>
+  <div class="grid2e">
+    <div class="panel">
+      <h4>Manifest</h4>
+      <div class="scroll"><table>
+        <tr><td><code>columns</code>, <code>settings</code></td><td>was sie einschaltet: eine Spalte oder ein Eintrag im Modell</td></tr>
+        <tr><td><code>activities</code></td><td>welche Wörter sie ins Log schreibt</td></tr>
+        <tr><td><code>rules</code></td><td>ihre Entscheidungen als Regeln mit Parametern</td></tr>
+        <tr><td><code>check</code></td><td>ihre Prüfungen. Der allgemeine Prüfer kennt keine Erweiterung</td></tr>
+        <tr><td><code>why</code></td><td>ihr Wartegrund in einem Satz</td></tr>
+        <tr><td><code>touches</code></td><td>worauf sie wirkt, für die Matrix der Kombinationen</td></tr>
+      </table></div>
+    </div>
+    <div class="panel">
+      <h4>Acht Haken, die Liste ist geschlossen</h4>
+      <div class="scroll"><table>
+        <tr><th>Art</th><th>Haken</th><th>Wer</th></tr>
+        <tr><td>Ablauf</td><td><code>may_start</code>, <code>late_slot</code>, <code>started</code>, <code>phase_done</code>, <code>move_done</code></td><td>Takt, Band, Tour, Batch, Verriegelung</td></tr>
+        <tr><td>Anbieter</td><td><code>duration</code>, <code>path</code></td><td>Robotersimulation, Wegfinder, Flottensteuerung, Wegenetz</td></tr>
+        <tr><td>Abgriff</td><td><code>happened</code></td><td>SPS, Live-Ansicht</td></tr>
+      </table></div>
+      <p class="note" style="margin-top:8px">Fünf Erweiterungen liegen bei, je 110 bis 270 Zeilen. Ein Modell ohne Erweiterung zahlt nichts.</p>
+    </div>
+  </div>
+
+  <div class="panel" style="margin-top:14px">
+    <h4>Was verhindert, dass v2 wie v1 wird</h4>
+    <p>Ein Test schlägt fehl, wenn</p>
+    <ul class="plain" style="margin-top:6px">
+      <li>der Kern eine Erweiterung oder eine ihrer Spalten beim Namen nennt,</li>
+      <li>der Kern über 720 Zeilen wächst (heute 698) oder die Regel über 100,</li>
+      <li>ein neuer Haken dazukommt oder die Regelklasse eine Methode je Erweiterung bekommt,</li>
+      <li>eine Erweiterung ihre Spalten, Log-Wörter und Regeln nicht angibt,</li>
+      <li>zwei Erweiterungen auf denselben Pool oder dieselbe Zeile wirken, ohne dass ein Test die Kombination nennt. Der Prüfer lehnt ein solches Modell ab,</li>
+      <li>eine Spalte ohne Satz und ohne Rolle dazukommt.</li>
+    </ul>
+    <p class="note" style="margin-top:8px">Ein neuer Anwendungsfall ist damit eine Zeile, eine Regel oder eine Datei. Ein Griff in den Kern fällt im Test auf.</p>
+  </div>
+
+  <h3 style="margin-top:22px">Wege und Verkehr</h3>
+  <div class="grid2e">
+    <div class="panel">
+      <h4>Zwei Fahrzeuge, eine Spur, Gegenrichtung</h4>
+      <div class="scroll"><svg viewBox="0 0 560 120" style="min-width:480px; width:100%; font: 12px var(--font)" role="img" aria-label="Zeitverlauf zweier Fahrzeuge auf einer einspurigen Strecke">
+        <g fill="var(--muted)"><text x="4" y="38">agv1</text><text x="4" y="78">agv2</text>
+          <text x="50" y="112">0</text><text x="290" y="112" text-anchor="middle">90</text><text x="530" y="112" text-anchor="end">180 min</text></g>
+        <g stroke="var(--line)"><line x1="50" y1="96" x2="530" y2="96"/><line x1="290" y1="14" x2="290" y2="96" stroke-dasharray="3 3"/></g>
+        <g fill="var(--accent)" stroke="var(--panel)" stroke-width="2">
+          <rect x="50" y="22" width="80" height="24" rx="3"/><rect x="130" y="22" width="80" height="24" rx="3"/><rect x="210" y="22" width="80" height="24" rx="3"/>
+          <rect x="290" y="62" width="80" height="24" rx="3"/><rect x="370" y="62" width="80" height="24" rx="3"/><rect x="450" y="62" width="80" height="24" rx="3"/>
+        </g>
+        <rect x="50" y="62" width="240" height="24" rx="3" fill="none" stroke="var(--warn)" stroke-dasharray="5 4"/>
+        <g fill="var(--accent-ink)" text-anchor="middle"><text x="90" y="38">a › b</text><text x="170" y="38">b › c</text><text x="250" y="38">c › d</text>
+          <text x="330" y="78">d › c</text><text x="410" y="78">c › b</text><text x="490" y="78">b › a</text></g>
+        <text x="170" y="78" text-anchor="middle" fill="var(--warn)">wartet auf die Spur</text>
+      </svg></div>
+      <p class="note">Aus dem Log des Laufs. Jeder Abschnitt ist eine Zeile, die Spur steht als belegter Pool darin.</p>
+    </div>
+    <div class="panel">
+      <h4>Verkehr ist keine neue Mechanik</h4>
+      <ul class="plain">
+        <li>Wege sind ein Graph aus Gängen, als Einstellung am Modell. Der Kern fährt Abschnitt für Abschnitt.</li>
+        <li>Ein Gang mit Kapazität ist ein Pool. Ein einspuriges Stück aus mehreren Gängen ist ein Pool für alle.</li>
+        <li>Ein Fahrzeug wartet an der Kreuzung und hält dabei nichts. Deshalb verklemmt sich nichts dauerhaft.</li>
+        <li>Dieselbe Frage („wie kommt das Fahrzeug von A nach B?“) beantwortet statt des Graphen ein fremder Wegfinder oder eine Flottensteuerung.</li>
+      </ul>
+      <p class="note" style="margin-top:8px">Wegfinder, Robotersimulation, Flottensteuerung und SPS sind bisher nur gegen Attrappen getestet. Verkehr zusammen mit Touren ist nicht getestet und deshalb ein Prüffehler.</p>
+    </div>
+  </div>
+
+  <h3 style="margin-top:22px">Bausteine für Agenten</h3>
+  <div class="scroll"><table>
+    <tr><th>Baustein</th><th>Inhalt</th></tr>
+    <tr><td><b>Katalog</b></td><td>jede Spalte mit einem Satz, Besitzer und Rolle, jede Regel mit Parametern, jede Erweiterung. Aus dem Quelltext erzeugt</td></tr>
+    <tr><td><b>Schema</b></td><td>JSON Schema der Modelldatei. Ein Test schlägt fehl, wenn es veraltet ist</td></tr>
+    <tr><td><b>Rollen</b></td><td>Tatsache, Entscheidung oder Annahme je Spalte. 22 Entscheidungsspalten sind der Raum, in dem ein Planer oder Agent ändern darf</td></tr>
+    <tr><td><b>Regeln als Daten</b></td><td>ein Wort oder ein Wort mit Parametern: <code>{"rule": "weighted", "due": 1, "setup": 5}</code>. Bei falschem Namen nennt der Prüfer die, die es gibt</td></tr>
+    <tr><td><b>Benannte Felder</b></td><td><code>"batch": {"min": 2, "max": 4, "patience": 15}</code> statt <code>[2, 4, "", 15]</code></td></tr>
+    <tr><td><b>Szenario</b></td><td>eine Variante ist eine Liste von Änderungen mit Pfad: <code>{"set": "pools[agv].capacity", "to": 3}</code>. Der Vergleich zweier Modelle gibt dieselbe Liste zurück</td></tr>
+    <tr><td><b>Erklärung</b></td><td>was den Ausstoß begrenzt und warum etwas wartet, in Sätzen</td></tr>
+    <tr><td><b>Code im Modell</b></td><td>der Prüfer sagt, ob ein Modell Code enthält und damit nicht übertragbar ist</td></tr>
+    <tr><td><b>Log-Prüfer</b></td><td>kein Pool über Kapazität, kein Token an zwei Orten. Läuft in jedem der 180 Tests mit</td></tr>
+  </table></div>
+
+  <h3 style="margin-top:22px">Zustand: von „jetzt“ aus rechnen</h3>
+  <div class="grid2e">
+    <div class="panel">
+      <h4>Vier Funktionen</h4>
+      <div class="scroll"><table>
+        <tr><td><code>fork(sim)</code></td><td>unabhängige Kopie eines laufenden Laufs. Exakt, samt Erweiterungen und Zufall</td></tr>
+        <tr><td><code>snapshot(sim)</code></td><td>der Zustand als Daten: was ist wo, was läuft mit welcher Restzeit, was steht</td></tr>
+        <tr><td><code>state_at(model, log, t)</code></td><td>derselbe Zustand aus einem Log, auch aus Rückmeldungen mit offenen Intervallen</td></tr>
+        <tr><td><code>start(model, state)</code></td><td>neue Simulation, die in diesem Zustand beginnt</td></tr>
+      </table></div>
+      <p class="note" style="margin-top:8px">Angehalten, gespeichert und neu gestartet endet ein Lauf mit festen Zeiten wie der, der durchlief: für Arbeit, Transporte, Rüsten, Störungen, Schichten, Pufferplätze und Bestand. Tour, Taktlinie, Band, Batch und Fahrten über Gänge beginnen ihren Schritt neu, und der Lauf sagt das.</p>
+    </div>
+    <div class="panel">
+      <h4>Ein Zustand, drei Regeln</h4>
+      <p>Fünf Aufträge an einer Maschine, angehalten bei Minute 4. Von dort drei Kopien mit je einer anderen Reihenfolgeregel:</p>
+      <div class="scroll"><table>
+        <tr><th>Regel</th><th>Reihenfolge</th><th>mittlere Fertigstellung</th></tr>
+        <tr><td>FIFO</td><td>1, 2, 3, 4, 5</td><td>40,0 min</td></tr>
+        <tr><td>kürzeste zuerst</td><td>1, 3, 5, 4, 2</td><td>24,4 min</td></tr>
+        <tr><td>jüngste zuerst</td><td>1, 5, 4, 3, 2</td><td>27,0 min</td></tr>
+      </table></div>
+      <p class="note" style="margin-top:8px">Die Vorgeschichte wird nicht wiederholt. Eine Kopie kostet so viel wie der Bestand groß ist: 2 ms bei wenigen offenen Aufträgen, 65 ms bei 1 000.</p>
+    </div>
+  </div>
+
+  <div class="panel" style="margin-top:14px">
+    <h4>Was offen ist</h4>
+    <ul class="plain">
+      <li><b>Für autonome PPS:</b> Ziel als Daten, vollständige Liste der Entscheidungen, Planungssicht für einen zweiten Abnehmer, echte Zeit, Modelltreue gegen Rückmeldedaten.</li>
+      <li><b>Rechenzeit:</b> lange Schlangen kosten weiter quadratisch, 3 000 wartende Teile brauchen 2 Sekunden.</li>
+      <li><b>Zustand:</b> kein Prüfer für einen Ist-Zustand. Tokens, die im Werk entstehen, liest die Funktion nicht aus einem Log.</li>
+      <li><b>Übersetzer:</b> Tray-Regeln, Zellen, Lade- und Entladeprozesse, der Link-Förderer, der nicht fährt.</li>
+      <li><b>Unverändert aus der Challenge:</b> Unterbrechung durch Eilauftrag, höchste Liegezeit, Ofenlauf nach längstem Rezept.</li>
+    </ul>
+  </div>
+</section>
+</main>
+
+<script src="data.js"></script>
+<script>
+"use strict";
+const $ = (s, el = document) => el.querySelector(s);
+const h = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const de = (x, n = 1) => x.toFixed(n).replace(".", ",");
+
+/* ---------------------------------------------------------------- navigation */
+const chapters = [...document.querySelectorAll(".chapter")];
+const nav = $("#nav");
+chapters.forEach(c => { const a = h("a", "", c.dataset.title); a.href = "#" + c.id; nav.append(a); });
+let pending = null, players = {};
+function show() {
+  const id = (location.hash || "#kern").slice(1);
+  const cur = chapters.find(c => c.id === id) || chapters[0];
+  chapters.forEach(c => c.hidden = c !== cur);
+  [...nav.children].forEach(a => a.setAttribute("aria-current", a.getAttribute("href") === "#" + cur.id));
+  window.scrollTo(0, 0);
+  Object.values(players).forEach(p => p.pause());
+  if (cur.id === "szenarien" && players.p1) { if (pending) players.p1.select(pending); pending = null; players.p1.resize(); }
+  if (cur.id === "stufen" && players.p2) players.p2.resize();
+}
+addEventListener("hashchange", show);
+document.addEventListener("click", e => { const a = e.target.closest("a[data-open]"); if (a) pending = a.dataset.open; });
+
+/* ------------------------------------------------------------ rule stepper */
+const BOX = [["Lager", 2, 28, 16, 44, ""], ["Puffer ein", 26, 28, 11, 44, "2 Plätze"], ["Fräse M1", 39, 18, 22, 64, "m"],
+             ["Puffer aus", 63, 28, 11, 44, "1 Platz"], ["Montage", 80, 28, 18, 44, "nächste Station"]];
+const P = { lager: [10, 54], ein: [31.5, 54], m1: [50, 62], aus: [68.5, 54], mont: [89, 54] };
+const below = p => [p[0], 88], above = p => [p[0], 9];
+const STEPS = [
+  { title: "Ein Bedarf entsteht", text: "Los 17 liegt im Lager. Der nächste Schritt seiner Route ist Fräsen. Die Routenwahl nimmt die Zeile an M1, weil dort weniger Arbeit wartet.",
+    pos: { l17: P.lager, l16: P.aus, st: below(P.mont), wk: above(P.mont) }, m1: ["frei", "B"],
+    checks: [["Token am Ort der Arbeit (M1)", "no"], ["M1 frei", "ok"], ["M1 im Rüstzustand A", "no"], ["Werker für das Laden frei", "ok"]],
+    why: "Das Token ist nicht am Ort. Daraus entsteht ein Transportbedarf. Niemand hat ihn modelliert.",
+    log: [[0, 0, "Freigabe", "", "Lager", "Los 17", "", ""]] },
+  { title: "Transport ist ein abgeleiteter Bedarf", text: "Für den Transport gilt dieselbe Regel. Der Pufferplatz am Ziel ist eine Belegung des Transports. Der Stapler steht an der Montage und fährt leer zum Lager.",
+    pos: { l17: P.lager, l16: P.aus, st: below(P.lager), wk: above(P.mont) }, m1: ["frei", "B"],
+    checks: [["Token am Ort (Lager)", "ok"], ["Stapler frei", "ok"], ["Pufferplatz an M1 frei (2 von 2)", "ok"], ["Transport startet", "na"]],
+    why: "Wäre der Puffer voll, würde das Los im Lager warten und den Stapler nicht binden.",
+    log: [[0, 3, "Anfahrt", "Transport", "Lager", "Los 17", "Stapler", ""]] },
+  { title: "Das Los kommt an", text: "Der Stapler bringt das Los in den Eingangspuffer von M1. Ein Pufferplatz ist jetzt belegt, der Stapler ist wieder frei.",
+    pos: { l17: P.ein, l16: P.aus, st: below(P.ein), wk: above(P.mont) }, m1: ["frei", "B"],
+    checks: [["Token am Ort der Arbeit (M1)", "ok"], ["M1 frei", "ok"], ["M1 im Rüstzustand A", "no"], ["Rüsten wird vorgeschaltet", "na"]],
+    why: "Falscher Rüstzustand heißt: erst Rüsten. Rüsten hat eigene Belegungen, hier den Werker.",
+    log: [[3, 7, "Transport", "Transport", "M1", "Los 17", "Stapler", ""]] },
+  { title: "Der Werker kommt", text: "Rüsten braucht den Werker. Er ist frei, steht aber an der Montage. Ein beweglicher Pool fährt zum Ort der Arbeit, M1 ist ab jetzt belegt.",
+    pos: { l17: P.ein, l16: P.aus, st: below(P.ein), wk: above(P.m1) }, m1: ["wartet auf Werker", "B"],
+    checks: [["M1 frei", "ok"], ["Werker frei", "ok"], ["Werker am Ort", "no"], ["Anfahrt 2 min", "na"]],
+    why: "Die Anfahrt steht als eigenes Intervall im Log. So sind Wege später auswertbar.",
+    log: [[7, 9, "Anfahrt", "Fräsen", "M1", "Los 17", "M1, Werker", ""]] },
+  { title: "Rüsten", text: "M1 rüstet 40 min von Familie B auf A. Der Werker ist für das Rüsten belegt.",
+    pos: { l17: P.ein, l16: P.aus, st: below(P.ein), wk: above(P.m1) }, m1: ["rüstet", "B → A"],
+    checks: [["M1 belegt", "ok"], ["Werker belegt", "ok"], ["Rüsttabelle: M1, B → A, 40 min", "na"]],
+    why: "Die Rüsttabelle hat eine Zeile je Übergang. Reihenfolgeabhängige Zeiten sind damit der Normalfall.",
+    log: [[9, 49, "Rüsten", "Fräsen", "M1", "Los 17", "M1, Werker", ""]] },
+  { title: "Phase 1: Laden", text: "Das Los geht aus dem Puffer in die Maschine, der Pufferplatz wird frei. Der Werker lädt 6 min.",
+    pos: { l17: P.m1, l16: P.aus, st: below(P.ein), wk: above(P.m1) }, m1: ["lädt", "A"],
+    checks: [["M1 im Rüstzustand A", "ok"], ["Werker für Phase 1 frei", "ok"], ["Pufferplatz wird frei", "na"]],
+    why: "Phasen sind Abschnitte eines Schritts an derselben Ressource, jeder mit eigenen Helfern.",
+    log: [[49, 55, "Laden", "Fräsen", "M1", "Los 17", "M1, Werker", ""]] },
+  { title: "Phase 2: automatisch", text: "Die Fräse läuft allein, 40 Stück zu je 4 min. Der Werker ist frei und geht zurück zur Montage.",
+    pos: { l17: P.m1, l16: P.aus, st: below(P.ein), wk: above(P.mont) }, m1: ["läuft", "A"],
+    checks: [["M1 belegt", "ok"], ["Phase 2 braucht niemanden", "ok"], ["Werker frei für andere Arbeit", "na"]],
+    why: "Heute braucht dieser Fall ein eigenes Prozessmodell je Variante und Anlage.",
+    log: [] },
+  { title: "Störung", text: "Nach 65 min fällt M1 aus. Der Lauf pausiert, der Rest von 95 min bleibt gemerkt. Nach 30 min geht es weiter.",
+    pos: { l17: P.m1, l16: P.aus, st: below(P.ein), wk: above(P.mont) }, m1: ["gestört", "A"],
+    checks: [["M1 verfügbar", "no"], ["laufende Arbeit pausiert", "na"], ["nichts Neues startet auf M1", "na"]],
+    why: "Schichtende, Störung und Bandstopp sind derselbe Mechanismus: Ein Pool ist nicht verfügbar.",
+    log: [[55, 120, "Bearbeiten", "Fräsen", "M1", "Los 17", "M1", "unterbrochen"], [120, 150, "nicht verfügbar", "Störung", "M1", "", "M1", ""]] },
+  { title: "Fertig, aber blockiert", text: "Die Bearbeitung ist bei 245 fertig. Der Ausgangspuffer hat einen Platz, und dort steht noch Los 16. M1 bleibt belegt.",
+    pos: { l17: P.m1, l16: P.aus, st: below(P.ein), wk: above(P.mont) }, m1: ["blockiert", "A"],
+    checks: [["Bearbeitung fertig", "ok"], ["Platz im Ausgangspuffer frei", "no"], ["M1 bleibt belegt", "na"]],
+    why: "Blockieren ist keine eigene Logik. Der Platz im Ausgangspuffer ist eine Belegung, die noch fehlt.",
+    log: [[150, 245, "Bearbeiten", "Fräsen", "M1", "Los 17", "M1", ""]] },
+  { title: "Der Platz wird frei", text: "Der Stapler holt Los 16 zur Montage. Los 17 rückt in den Ausgangspuffer, M1 ist frei. Für den nächsten Schritt gilt wieder dieselbe Regel.",
+    pos: { l17: P.aus, l16: P.mont, st: below(P.mont), wk: above(P.mont) }, m1: ["frei", "A"],
+    checks: [["Platz im Ausgangspuffer frei", "ok"], ["M1 wird frei", "ok"], ["nächster Schritt: Montieren", "na"]],
+    why: "Aus dem Log unten lassen sich Zeitanteile, Materialfluss und die Eignungstabelle zurückrechnen.",
+    log: [[245, 251, "blockiert", "Fräsen", "M1", "Los 17", "M1", ""], [245, 251, "Transport", "Transport", "Montage", "Los 16", "Stapler", ""]] },
+];
+(function stepper() {
+  const scene = $("#scene");
+  BOX.forEach(([name, x, y, w, hh, extra]) => {
+    const b = h("div", "sbox" + (extra === "m" ? " m" : ""), `<b>${name}</b>${extra === "m" ? '<div class="state" id="m1s"></div>' : extra}`);
+    b.style.cssText = `left:${x}%;top:${y}%;width:${w}%;height:${hh}%`; scene.append(b);
+  });
+  const chips = { l17: h("div", "ch tok", "Los 17"), l16: h("div", "ch tok2", "Los 16"), st: h("div", "ch mv", "Stapler"), wk: h("div", "ch wk", "Werker") };
+  Object.values(chips).forEach(c => scene.append(c));
+  const dots = $("#sDots"); STEPS.forEach(() => dots.append(h("i")));
+  let i = 0;
+  function render() {
+    const s = STEPS[i];
+    for (const k in chips) { chips[k].style.left = s.pos[k][0] + "%"; chips[k].style.top = s.pos[k][1] + "%"; }
+    $("#m1s").innerHTML = `Zustand: ${s.m1[0]}<br>Rüstzustand: ${s.m1[1]}`;
+    $("#sN").textContent = `Schritt ${i + 1} von ${STEPS.length}`; $("#sTitle").textContent = s.title; $("#sText").textContent = s.text; $("#sWhy").textContent = s.why;
+    $("#sChecks").innerHTML = s.checks.map(([t, c]) => `<li class="${c}"><span>${t}</span></li>`).join("");
+    [...dots.children].forEach((d, k) => d.classList.toggle("on", k <= i));
+    const rows = STEPS.slice(0, i + 1).flatMap((x, k) => x.log.map(r => [r, k === i]));
+    $("#sLog").innerHTML = "<tr><th>von</th><th>bis</th><th>Aktivität</th><th>Schritt</th><th>Ort</th><th>Token</th><th>Pools</th><th>Info</th></tr>" +
+      rows.map(([r, cur]) => `<tr class="${cur ? "sel" : ""}"><td class="num">${r[0]}</td><td class="num">${r[1]}</td>${r.slice(2).map(c => `<td>${c}</td>`).join("")}</tr>`).join("");
+    $("#sPrev").disabled = i === 0; $("#sNext").textContent = i === STEPS.length - 1 ? "Von vorn" : "Weiter";
+  }
+  $("#sPrev").onclick = () => { i = Math.max(0, i - 1); render(); };
+  $("#sNext").onclick = () => { i = i === STEPS.length - 1 ? 0 : i + 1; render(); };
+  render();
+})();
+
+/* --------------------------------------------------------------- assignment */
+(function assignment() {
+  const M = ["M1", "M2", "M3"], C = ["3-Achs", "5-Achs"];
+  const cap = { M1: { "3-Achs": true }, M2: { "3-Achs": true, "5-Achs": true }, M3: { "5-Achs": true } };
+  const STEP = [["Fräsen Gehäuse", "3-Achs", 4.0], ["Fräsen Deckel", "5-Achs", 6.0]];
+  const EX = [
+    { id: "slow", on: false, text: "<b>Eigene Zeit.</b> Fräsen Gehäuse auf M2 dauert 5,2 min statt 4,0." },
+    { id: "fix", on: false, text: "<b>Zusätzliche Belegung.</b> Fräsen Deckel auf M3 nur mit Vorrichtung V7." },
+    { id: "ban", on: false, text: "<b>Sperre.</b> Fräsen Gehäuse nie auf M2 (Qualität)." },
+    { id: "new", on: false, text: "<b>Ganz ohne Fähigkeit.</b> Fräsen Deckel auf M1 mit Sonderaufnahme, 9,5 min." },
+  ];
+  function render() {
+    $("#capTable").innerHTML = `<tr><th>Maschine</th>${C.map(c => `<th>${c}</th>`).join("")}</tr>` + M.map(m =>
+      `<tr><td><b>${m}</b></td>${C.map(c => `<td><input type="checkbox" id="cap-${m}-${c}" data-m="${m}" data-c="${c}" ${cap[m][c] ? "checked" : ""} aria-label="${m} kann ${c}"></td>`).join("")}</tr>`).join("");
+    $("#expl").innerHTML = EX.map(e => `<label class="chk"><input type="checkbox" id="ex-${e.id}" data-e="${e.id}" ${e.on ? "checked" : ""}><span>${e.text}</span></label>`).join("");
+    const on = id => EX.find(e => e.id === id).on;
+    let rows = [];
+    STEP.forEach(([s, c, d]) => M.forEach(m => { if (cap[m][c]) rows.push({ s, m, d, extra: "", src: "aus Fähigkeit", cls: "" }); }));
+    if (on("slow")) { const r = rows.find(r => r.s === "Fräsen Gehäuse" && r.m === "M2"); if (r) { r.d = 5.2; r.src = "explizit überschrieben"; r.cls = "acc"; } }
+    if (on("fix")) { const r = rows.find(r => r.s === "Fräsen Deckel" && r.m === "M3"); if (r) { r.extra = "Vorrichtung V7"; r.src = "explizit ergänzt"; r.cls = "acc"; } }
+    if (on("ban")) rows = rows.filter(r => !(r.s === "Fräsen Gehäuse" && r.m === "M2"));
+    if (on("new")) rows.push({ s: "Fräsen Deckel", m: "M1", d: 9.5, extra: "Sonderaufnahme", src: "explizit", cls: "acc" });
+    rows.sort((a, b) => a.s.localeCompare(b.s) || a.m.localeCompare(b.m));
+    $("#optTable").innerHTML = "<tr><th>Schritt</th><th>Ressource</th><th>Dauer</th><th>weitere Belegung</th><th>Herkunft</th></tr>" +
+      rows.map(r => `<tr><td>${r.s}</td><td><b>${r.m}</b></td><td class="num">${de(r.d)} min</td><td>${r.extra || "–"}</td><td><span class="pill ${r.cls}">${r.src}</span></td></tr>`).join("");
+    const missing = STEP.filter(([s]) => !rows.some(r => r.s === s)).map(x => x[0]);
+    $("#optNote").innerHTML = missing.length ? `<span class="pill err">Befund</span> Nichts kann „${missing.join("“ und „")}“. Der Prüfer meldet das vor dem Lauf, mit den betroffenen Aufträgen.`
+      : `${rows.length} Zeilen. Der Kern sieht nicht, woher eine Zeile kommt.`;
+  }
+  document.addEventListener("change", e => {
+    const t = e.target;
+    if (t.dataset.m) { cap[t.dataset.m][t.dataset.c] = t.checked; render(); }
+    if (t.dataset.e) { EX.find(x => x.id === t.dataset.e).on = t.checked; render(); }
+  });
+  render();
+})();
+
+/* ------------------------------------------------------------------- player */
+const ACT = { process: ["Bearbeiten", "#2f6fd0"], manual: ["manuell", "#7a5bd6"], auto: ["automatisch", "#3d9bd6"], setup: ["Rüsten", "#d39318"],
+  move: ["Transport", "#1f9d8a"], travel: ["Anfahrt", "#86cdbf"], down: ["nicht verfügbar", "#c4473d"], waiting: ["wartet auf Helfer", "#b06bc4"],
+  blocked: ["blockiert", "#e07a2f"], load: ["Laden", "#4f7fe0"], unload: ["Entladen", "#6f98e8"], measure: ["Messen", "#7a5bd6"],
+  st1: ["Station 1", "#2f6fd0"], st2: ["Station 2", "#4580d8"], st3: ["Station 3", "#5b91df"], st4: ["Station 4", "#72a2e6"], release: ["Freigabe", "#8a97a6"],
+  scrap: ["Ausschuss", "#c4473d"], consume: ["Entnahme", "#8a97a6"], charging: ["Laden", "#d39318"],
+  "st1 load": ["Station 1 Einlegen", "#2f6fd0"], "st2 weld": ["Station 2 Schweißen", "#4580d8"], "st3 weld": ["Station 3 Schweißen", "#5b91df"],
+  "st4 check": ["Station 4 Prüfen", "#72a2e6"], "st5 unload": ["Station 5 Entnehmen", "#8fb5ee"] };
+const actName = a => (ACT[a] || [a])[0], actCol = a => (ACT[a] || [a, "#2f6fd0"])[1];
+const DERIVED = new Set(["release", "move", "travel", "setup", "down", "waiting", "blocked"]);
+const WHY = { move: "abgeleitet: das Token war nicht am Ort der Arbeit", travel: "abgeleitet: ein beweglicher Pool stand woanders", setup: "abgeleitet: falscher Rüstzustand",
+  down: "Verfügbarkeit: Pool fällt aus, laufende Arbeit pausiert", waiting: "spätere Phase: der Helfer ist nicht frei, die Station bleibt belegt", blocked: "abgeleitet: kein Platz im Ausgangspuffer", release: "Freigabe" };
+const REASON = { off_shift: "außerhalb der Schicht", breakdown: "Störung", andon: "Bandstopp", line_down: "Linie steht" };
+const TYPECOL = ["#2f6fd0", "#c0603a", "#3f9a66", "#8c62c9", "#b08a1f", "#4c8fa0", "#b3527f"];
+const KIND = { station: "Stationen", tool: "Werkzeuge und Roboter", person: "Personal", transport: "Transport" };
+
+function prep(S) {
+  if (S._p) return S; S._p = true;
+  S.pool = {}; S.pools.forEach(p => S.pool[p.id] = p);
+  S.L = id => S.labels[id] || id;
+  S.byPool = {}; S.byTok = {};
+  S.log.forEach(r => { r[8].forEach(p => (S.byPool[p] = S.byPool[p] || []).push(r)); if (r[5]) (S.byTok[r[5]] = S.byTok[r[5]] || []).push(r); });
+  const isPlace = x => Object.prototype.hasOwnProperty.call(S.places, x);
+  function track(rows, start, dest) {            // rows of one token or one mover -> segments
+    const tr = []; let pos = start;
+    for (let k = 0; k < rows.length; k++) {
+      const r = rows[k]; let to = dest(r, pos); if (!isPlace(to)) to = pos; if (pos == null) pos = to;
+      if ((r[2] === "move" || r[2] === "travel") && to !== pos) {
+        let j = k, tot = 0;
+        for (;;) { tot += rows[j][1] - rows[j][0]; if (rows[j][10] !== "interrupted" || j + 1 >= rows.length || rows[j + 1][2] !== r[2] || rows[j + 1][5] !== r[5]) break; j++; }
+        let acc = 0;
+        for (let q = k; q <= j; q++) { const d = rows[q][1] - rows[q][0]; tr.push({ t0: rows[q][0], t1: rows[q][1], a: pos, b: to, f0: tot ? acc / tot : 1, f1: tot ? (acc + d) / tot : 1, act: r[2] }); acc += d; }
+        k = j;
+      } else tr.push({ t0: r[0], t1: r[1], a: to, b: to, f0: 1, f1: 1, act: r[2] });
+      pos = to;
+    }
+    return tr;
+  }
+  S.tok = {}; S.types = [];
+  for (const id in S.byTok) {
+    const rows = S.byTok[id];
+    const tr = track(rows, null, (r, pos) => (r[2] === "travel" && r[3].startsWith("move")) ? pos : r[4]);
+    const type = rows[0][6]; if (!S.types.includes(type)) S.types.push(type);
+    S.tok[id] = { id, type, qty: Math.max(...rows.map(r => r[9])), tr, t0: rows[0][0], t1: rows[rows.length - 1][1],
+                  short: id.startsWith(type + "_") ? id.slice(type.length + 1) : id };
+  }
+  S.tokList = Object.values(S.tok); S.small = S.tokList.length <= 34;
+  S.mov = {};
+  S.pools.filter(p => p.mov && p.kind !== "hidden").forEach(p => {
+    const rows = (S.byPool[p.id] || []).filter(r => r[2] !== "down");
+    S.mov[p.id] = track(rows, p.at, (r, pos) => { if (r[2] === "travel" && r[3].startsWith("move")) { const s = segAt(S.tok[r[5]] ? S.tok[r[5]].tr : [], r[0]); return s ? (s.f >= 1 ? s.b : s.a) : pos; } return r[4]; });
+  });
+  S.rows = S.pools.filter(p => p.kind !== "hidden" && S.byPool[p.id]).sort((a, b) => Object.keys(KIND).indexOf(a.kind) - Object.keys(KIND).indexOf(b.kind));
+  S.lane = {};
+  S.rows.forEach(p => { const ends = []; const m = new Map(); S.byPool[p.id].forEach(r => { if (r[2] === "down") return; let l = ends.findIndex(e => e <= r[0] + 1e-9); if (l < 0) { l = ends.length; ends.push(0); } ends[l] = r[1]; m.set(r, l); }); S.lane[p.id] = [m, Math.max(1, ends.length)]; });
+  S.t0 = S.log.length ? S.log[0][0] : 0;
+  return S;
+}
+function segAt(tr, t) {
+  if (!tr.length) return null;
+  let lo = 0, hi = tr.length; while (lo < hi) { const m = (lo + hi) >> 1; if (tr[m].t0 <= t) lo = m + 1; else hi = m; }
+  const e = tr[Math.max(0, lo - 1)];
+  if (lo === 0) return { a: e.a, b: e.a, f: 1, act: "idle", live: false };
+  const live = t < e.t1;
+  const f = live && e.t1 > e.t0 ? e.f0 + (e.f1 - e.f0) * (t - e.t0) / (e.t1 - e.t0) : e.f1;
+  return { a: e.a, b: e.b, f, act: live ? e.act : "idle", live };
+}
+function poolState(S, id, t) {
+  const rows = S.byPool[id]; if (!rows) return { act: "idle", n: 0, row: null };
+  let lo = 0, hi = rows.length; while (lo < hi) { const m = (lo + hi) >> 1; if (rows[m][0] <= t) lo = m + 1; else hi = m; }
+  let best = null, n = 0, down = null;
+  for (let k = lo - 1; k >= 0 && k >= lo - 60; k--) { const r = rows[k]; if (r[1] > t) { if (r[2] === "down") down = r; else { n++; if (!best) best = r; } } }
+  if (down) return { act: "down", n, row: down };
+  return best ? { act: best[2], n, row: best } : { act: "idle", n: 0, row: null };
+}
+function fmt(S, t) {
+  if (S.end > 2880) { const d = Math.floor(t / 1440), m = Math.floor(t - d * 1440); return `Tag ${d + 1}, ${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`; }
+  if (S.end > 600) { const m = Math.floor(t); return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")} h`; }
+  return de(t) + " min";
+}
+function say(S, r) {
+  const [, , act, op, site, tok, , , pools, qty, info] = r, Lp = pools.map(S.L), vis = pools.length && S.pool[pools[0]] && S.pool[pools[0]].kind !== "hidden";
+  let s;
+  if (act === "release") s = `${tok} wird freigegeben${qty > 1 ? ` (${qty} Stück)` : ""}.`;
+  else if (act === "move") s = vis ? `${Lp[0]} bringt ${tok} nach ${S.L(site)}.` : `${tok} geht nach ${S.L(site)}.`;
+  else if (act === "travel") s = op.startsWith("move") ? `${Lp[0]} fährt leer zu ${tok}.` : (() => { const who = pools.filter(x => S.pool[x] && S.pool[x].mov).map(S.L); return `${who.join(" und ") || Lp[0]} ${who.length > 1 ? "kommen" : "kommt"} nach ${S.L(site)}.`; })();
+  else if (act === "setup") s = `${Lp[0]} rüstet für „${op}“${Lp.length > 1 ? " mit " + Lp.slice(1).join(", ") : ""}.`;
+  else if (act === "down") s = `${Lp[0]} nicht verfügbar (${REASON[op] || op}).`;
+  else if (act === "waiting") s = `${Lp[0]} wartet mit ${tok} auf einen Helfer.`;
+  else if (act === "blocked") s = `${Lp[0]} ist blockiert, ${tok} kann nicht abgegeben werden.`;
+  else if (!pools.length) s = `${tok}: Schritt „${op}“ in ${S.L(site)}.`;
+  else s = `${Lp[0]}: ${actName(act)} an ${tok}${op && op !== act ? ` („${op}“)` : ""}${Lp.length > 1 ? " mit " + Lp.slice(1).join(", ") : ""}.`;
+  if (info === "interrupted") s += " Wird unterbrochen."; if (info === "nok") s += " Ergebnis: nicht in Ordnung.";
+  return s;
+}
+
+class Player {
+  constructor(root, items, onSelect) {
+    this.root = root; this.items = items; this.onSelect = onSelect; this.playing = false; this.speed = 1; this.zoom = 1; this.tab = "share";
+    root.innerHTML = `<div class="pick"></div>
+      <div class="pl-head"><h3></h3><p></p><ul class="facts"></ul></div>
+      <div class="ctl"><button class="btn primary" data-a="play">Abspielen</button><button class="btn" data-a="stop">Nächster Halt</button><button class="btn" data-a="ev">Nächstes Ereignis</button>
+        <label>Tempo <select data-a="speed" id="${root.id}-speed"><option value="0.3">langsam</option><option value="1" selected>normal</option><option value="4">schnell</option></select></label>
+        <label>Zoom <select data-a="zoom" id="${root.id}-zoom"><option value="1" selected>ganz</option><option value="4">4×</option><option value="16">16×</option><option value="60">60×</option></select></label>
+        <span class="clock"></span><input type="range" min="0" max="1000" value="0" id="${root.id}-seek" aria-label="Zeit"></div>
+      <div class="grid2 pl-main"><div><div class="scroll"><div class="boardwrap"><div class="board"></div><div class="float"></div></div></div><div class="freebar"></div><div class="typeleg"></div></div>
+        <aside class="panel now"><div><div class="hlbox"></div><h4>Gerade passiert</h4><ul class="ev"></ul></div><div><h4>Haltepunkte</h4><div class="stops"></div></div></aside></div>
+      <div class="ganttwrap"><canvas class="gantt"></canvas><div class="tip" hidden></div></div><div class="legend"></div>
+      <div class="tabs"><button class="btn" data-tab="share">Zeitanteile aus dem Log</button><button class="btn" data-tab="rows">Abgeleitete Eignungstabelle</button><button class="btn" data-tab="routes">Abgeleitete Routen</button></div>
+      <div class="panel tabpane"></div>`;
+    this.q = s => $(s, root);
+    const pick = this.q(".pick");
+    items.forEach(it => { if (it.sep) { pick.append(h("span", "sep")); return; } const b = h("button", "btn", esc(it.label)); b.dataset.key = it.key; pick.append(b); });
+    pick.onclick = e => { const b = e.target.closest("button"); if (b) this.select(b.dataset.key); };
+    root.addEventListener("click", e => {
+      const a = e.target.closest("[data-a]"), tb = e.target.closest("[data-tab]"), sp = e.target.closest("[data-t]");
+      if (a && a.dataset.a === "play") this.playing ? this.pause() : this.play();
+      if (a && a.dataset.a === "stop") { this.pause(); const n = this.S.highlights.find(x => x.t > this.t + 1e-6); this.set(n ? n.t : this.S.end); }
+      if (a && a.dataset.a === "ev") { this.pause(); const n = this.S.log.find(r => r[0] > this.t + 1e-6); this.set(n ? n[0] : this.S.end); }
+      if (tb) { this.tab = tb.dataset.tab; this.renderTab(); }
+      if (sp) { this.pause(); this.set(+sp.dataset.t); }
+    });
+    root.addEventListener("change", e => { const a = e.target.dataset.a; if (a === "speed") this.speed = +e.target.value; if (a === "zoom") { this.zoom = +e.target.value; this.draw(); } });
+    this.seek = this.q("input[type=range]");
+    this.seek.addEventListener("input", () => { this.pause(); this.set(this.S.t0 + (this.S.end - this.S.t0) * this.seek.value / 1000, true); });
+    this.cv = this.q("canvas"); this.ctx = this.cv.getContext("2d");
+    this.cv.addEventListener("mousemove", e => this.hover(e)); this.cv.addEventListener("mouseleave", () => this.q(".tip").hidden = true);
+    this.cv.addEventListener("click", e => { const hit = this.hit(e); if (hit.t != null) { this.pause(); this.set(Math.max(this.S.t0, Math.min(this.S.end, hit.t))); } });
+    addEventListener("resize", () => this.resize());
+    this.select(items.find(i => !i.sep).key);
+  }
+  select(key) {
+    const it = this.items.find(i => i.key === key); if (!it) return;
+    this.pause(); this.key = key; this.S = prep(it.data); const S = this.S;
+    [...this.q(".pick").children].forEach(b => b.classList.toggle("on", b.dataset.key === key));
+    this.q(".pl-head h3").textContent = S.title; this.q(".pl-head p").textContent = S.sub;
+    this.q(".facts").innerHTML = S.facts.map(f => `<li>${esc(f)}</li>`).join("");
+    this.build(); this.renderTab(); this.set(S.t0);
+    if (this.onSelect) this.onSelect(S, it);
+  }
+  build() {
+    const S = this.S, board = this.q(".board"), fl = this.q(".float");
+    const xs = [...new Set(Object.values(S.places).map(p => p[0]))].sort((a, b) => a - b), ys = [...new Set(Object.values(S.places).map(p => p[1]))].sort((a, b) => a - b);
+    const cw = xs.length > 8 ? 80 : 108;
+    board.style.gridTemplateColumns = `repeat(${xs.length}, minmax(${cw}px, 1fr))`;
+    this.q(".pl-main").classList.toggle("wide", xs.length > 6);
+    this.q(".boardwrap").style.setProperty("--minw", (xs.length * (cw + 12) + 20) + "px");
+    board.innerHTML = ""; fl.innerHTML = ""; this.pl = {}; this.tiles = {}; this.fl = {}; this.mv = {};
+    for (const id in S.places) {
+      const [x, y] = S.places[id], slot = S.slots[id], out = S.outSlots[id];
+      const el = h("div", "place", `<div class="pname" title="${esc(S.L(id))}">${esc(S.L(id))}${slot ? ` <small>· ${S.pool[slot].cap} ${S.pool[slot].cap > 1 ? "Plätze" : "Platz"}</small>` : ""}${out ? " <small>· Ausgang 1</small>" : ""}</div><div class="tiles"></div><div class="toks"></div><div class="dock"></div>`);
+      el.style.gridColumn = xs.indexOf(x) + 1; el.style.gridRow = ys.indexOf(y) + 1; board.append(el);
+      this.pl[id] = { el, toks: $(".toks", el), dock: $(".dock", el), sig: "", dsig: "" };
+      S.pools.filter(p => p.at === id && !p.mov && p.kind !== "hidden").forEach(p => { const t = h("div", "tile" + (p.kind !== "station" ? " sub" : ""), `<b title="${esc(S.L(p.id))}">${esc(S.L(p.id))}</b><span></span>`); $(".tiles", el).append(t); this.tiles[p.id] = { el: t, sig: "" }; });
+    }
+    const free = S.pools.filter(p => !p.at && p.kind !== "hidden"), fb = this.q(".freebar");
+    fb.innerHTML = free.length ? "<span>Ohne festen Ort:</span>" : "";
+    free.forEach(p => { const t = h("div", "tile sub", `<b>${esc(S.L(p.id))}</b><span></span>`); fb.append(t); this.tiles[p.id] = { el: t, sig: "" }; });
+    Object.keys(S.mov).forEach((id, k) => { const el = h("div", "mover", esc(S.L(id))); fl.append(el); this.mv[id] = { el, k }; });
+    this.q(".typeleg").innerHTML = S.types.map((t, i) => `<span><i style="--c:${TYPECOL[i % TYPECOL.length]}"></i>${esc(t)}</span>`).join("") + (S.small ? "" : "<span>Ring = in Arbeit</span>");
+    const acts = [...new Set(S.log.map(r => r[2]))].filter(a => a !== "release");
+    const offs = S.log.some(r => r[2] === "down" && r[3] === "off_shift"), brk = S.log.some(r => r[2] === "down" && r[3] !== "off_shift");
+    this.q(".legend").innerHTML = acts.filter(a => a !== "down").map(a => `<span><i style="--c:${actCol(a)}"></i>${actName(a)}</span>`).join("") + (brk ? `<span><i style="--c:${actCol("down")};opacity:.6"></i>Störung, Stopp</span>` : "") + (offs ? `<span><i style="--c:var(--muted);opacity:.35"></i>außerhalb der Schicht</span>` : "") + "<span>dunkle Kante rechts = unterbrochen</span>";
+    this.q(".stops").innerHTML = S.highlights.map(x => `<button data-t="${x.t}"><time>${fmt(S, x.t)}</time><span>${esc(x.title)}</span></button>`).join("");
+  }
+  play() { if (this.t >= this.S.end - 1e-6) this.t = this.S.t0; this.playing = true; this.q("[data-a=play]").textContent = "Pause"; this.last = performance.now(); const step = now => { if (!this.playing) return; const dt = Math.min(0.1, (now - this.last) / 1000); this.last = now; const t = this.t + dt * (this.S.end - this.S.t0) / 45 * this.speed; if (t >= this.S.end) { this.set(this.S.end); this.pause(); return; } this.set(t); requestAnimationFrame(step); }; requestAnimationFrame(step); }
+  pause() { this.playing = false; const b = this.q("[data-a=play]"); if (b) b.textContent = "Abspielen"; }
+  resize() { if (this.S && this.root.offsetParent) { this.frame(); this.draw(); } }
+  set(t, fromSeek) { this.t = t; const S = this.S; if (!fromSeek) this.seek.value = Math.round((t - S.t0) / Math.max(1e-9, S.end - S.t0) * 1000); this.q(".clock").textContent = fmt(S, t); this.frame(); this.draw(); this.side(); }
+  center(id, dock) { const el = this.pl[id] && this.pl[id].el; if (!el) return [0, 0]; return [el.offsetLeft + el.offsetWidth / 2, dock ? el.offsetTop + el.offsetHeight - 16 : el.offsetTop + el.offsetHeight / 2]; }
+  frame() {
+    const S = this.S, t = this.t, at = {}; for (const id in this.pl) at[id] = [];
+    const moving = [];
+    for (const k of S.tokList) {
+      if (t < k.t0 || t > k.t1 + 1e-9) continue;
+      const s = segAt(k.tr, t); if (!s) continue;
+      if (s.f < 1 && s.a !== s.b) moving.push([k, s]); else if (at[s.b]) at[s.b].push([k, s.live && !["release", "wait", "idle"].includes(s.act) && !(s.act === "travel")]);
+    }
+    for (const id in this.pl) {
+      const list = at[id], max = S.small ? 6 : 14, p = this.pl[id];
+      const html = list.slice(0, max).map(([k, busy]) => { const c = TYPECOL[S.types.indexOf(k.type) % TYPECOL.length]; return S.small ? `<span class="tk${busy ? " act" : ""}" style="--c:${c}" title="${esc(k.id)}">${esc(k.short)}${k.qty > 1 ? " ×" + k.qty : ""}</span>` : `<span class="tk dot${busy ? " act" : ""}" style="--c:${c}" title="${esc(k.id)}"></span>`; }).join("") + (list.length > max ? `<span class="more">+${list.length - max}</span>` : "");
+      if (html !== p.sig) { p.sig = html; p.toks.innerHTML = html; }
+    }
+    for (const id in this.tiles) {
+      const st = poolState(S, id, t), p = S.pool[id], tl = this.tiles[id];
+      const txt = st.act === "idle" ? "frei" : st.act === "down" ? (REASON[st.row[3]] || "nicht verfügbar") : p.cap > 1 ? `${actName(st.act)} · ${st.n}/${p.cap}` : `${actName(st.act)}${st.row[5] ? " · " + (S.tok[st.row[5]] ? S.tok[st.row[5]].short : st.row[5]) : ""}`;
+      const sig = st.act + txt; if (sig !== tl.sig) { tl.sig = sig; tl.el.classList.toggle("busy", st.act !== "idle"); tl.el.style.setProperty("--c", st.act === "idle" ? "var(--line)" : actCol(st.act)); $("span", tl.el).textContent = txt; }
+    }
+    const seen = new Set();
+    for (const [k, s] of moving) {
+      let f = this.fl[k.id]; if (!f) { const c = TYPECOL[S.types.indexOf(k.type) % TYPECOL.length]; f = this.fl[k.id] = h("span", S.small ? "tk" : "tk dot", S.small ? esc(k.short) : ""); f.style.setProperty("--c", c); this.q(".float").append(f); }
+      const a = this.center(s.a), b = this.center(s.b); f.hidden = false; seen.add(k.id);
+      f.style.transform = `translate(${a[0] + (b[0] - a[0]) * s.f}px, ${a[1] + (b[1] - a[1]) * s.f - 8}px) translate(-50%, -50%)`;
+    }
+    for (const id in this.fl) if (!seen.has(id)) this.fl[id].hidden = true;
+    const rest = {}; for (const id in this.pl) rest[id] = "";
+    const flying = [];
+    for (const id in this.mv) {
+      const m = this.mv[id], s = segAt(S.mov[id], t) || { a: S.pool[id].at, b: S.pool[id].at, f: 1 }, st = poolState(S, id, t);
+      const col = st.act === "idle" ? "var(--muted)" : actCol(st.act);
+      if (s.f < 1 && s.a !== s.b) flying.push([m, s, st, col]);
+      else { m.el.hidden = true; if (rest[s.b] != null) rest[s.b] += `<span class="mover${st.act !== "idle" ? " busy" : ""}" style="--c:${col}" title="${esc(st.act === "idle" ? "frei" : actName(st.act))}">${esc(S.L(id))}</span>`; }
+    }
+    for (const id in this.pl) { const p = this.pl[id]; if (rest[id] !== p.dsig) { p.dsig = rest[id]; p.dock.innerHTML = rest[id]; } }
+    for (const [m, s, st, col] of flying) {
+      const a = this.center(s.a, true), b = this.center(s.b, true); m.el.hidden = false;
+      m.el.style.transform = `translate(${a[0] + (b[0] - a[0]) * s.f}px, ${a[1] + (b[1] - a[1]) * s.f + (m.k % 3) * 6}px) translate(-50%, 0)`;
+      m.el.classList.toggle("busy", st.act !== "idle"); m.el.style.setProperty("--c", col);
+    }
+  }
+  side() {
+    const S = this.S, t = this.t;
+    let cur = null; for (const x of S.highlights) if (x.t <= t + 1e-6) cur = x;
+    this.q(".hlbox").innerHTML = cur ? `<b>${esc(cur.title)}</b><p>${esc(cur.text)}</p>` : `<b>${esc(S.title)}</b><p>${esc(S.sub)}</p>`;
+    [...this.q(".stops").children].forEach(b => b.classList.toggle("cur", cur && +b.dataset.t === cur.t));
+    let lo = 0, hi = S.log.length; while (lo < hi) { const m = (lo + hi) >> 1; if (S.log[m][0] <= t + 1e-6) lo = m + 1; else hi = m; }
+    const rows = S.log.slice(Math.max(0, lo - 5), lo).reverse();
+    this.q(".ev").innerHTML = rows.map(r => `<li><i style="--c:${actCol(r[2])}"></i><div><time>${fmt(S, r[0])}</time> ${esc(say(S, r))}<em>${WHY[r[2]] || (r[8].length ? "Regel erfüllt: Token am Ort, alle Belegungen frei" : "Schritt ohne Belegung")}</em></div></li>`).join("") || "<li><i></i><div>Noch nichts.</div></li>";
+  }
+  view() { const S = this.S, span = (S.end - S.t0) / this.zoom; const v0 = Math.max(S.t0, Math.min(S.end - span, this.t - span / 2)); return [v0, v0 + span]; }
+  geo() { const W = this.cv.clientWidth; return { W, left: Math.min(128, W * 0.3), top: 20, RH: 20 }; }
+  draw() {
+    const S = this.S, c = this.cv, ctx = this.ctx, g = this.geo(), dpr = window.devicePixelRatio || 1; if (!g.W) return;
+    const H = g.top + S.rows.length * g.RH + 6; c.width = g.W * dpr; c.height = H * dpr; c.style.height = H + "px"; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const cs = getComputedStyle(document.documentElement), ink = cs.getPropertyValue("--ink").trim(), mut = cs.getPropertyValue("--muted").trim(), line = cs.getPropertyValue("--line").trim(), soft = cs.getPropertyValue("--soft").trim();
+    const [v0, v1] = this.view(), x = t => g.left + (t - v0) / (v1 - v0) * (g.W - g.left - 6);
+    ctx.clearRect(0, 0, g.W, H); ctx.font = '11px "IBM Plex Sans", sans-serif'; ctx.textBaseline = "middle";
+    const steps = [0.5, 1, 2, 5, 10, 15, 30, 60, 120, 240, 480, 720, 1440, 2880], want = (v1 - v0) / Math.max(3, (g.W - g.left) / 110), step = steps.find(s => s >= want) || 2880;
+    ctx.fillStyle = mut; ctx.strokeStyle = soft; ctx.lineWidth = 1;
+    for (let t = Math.ceil(v0 / step) * step; t <= v1; t += step) { const X = Math.round(x(t)) + .5; ctx.beginPath(); ctx.moveTo(X, g.top - 4); ctx.lineTo(X, H); ctx.stroke(); ctx.fillText(fmt(S, t), X + 3, 8); }
+    S.rows.forEach((p, i) => {
+      const y = g.top + i * g.RH, [lanes, n] = S.lane[p.id], lh = (g.RH - 5) / Math.min(n, 6);
+      if (i && S.rows[i - 1].kind !== p.kind) { ctx.strokeStyle = line; ctx.beginPath(); ctx.moveTo(0, y - .5); ctx.lineTo(g.W, y - .5); ctx.stroke(); }
+      ctx.fillStyle = ink; let lab = S.L(p.id); while (ctx.measureText(lab).width > g.left - 8 && lab.length > 3) lab = lab.slice(0, -2); ctx.fillText(lab, 2, y + g.RH / 2);
+      ctx.save(); ctx.beginPath(); ctx.rect(g.left, y, g.W - g.left, g.RH); ctx.clip();
+      for (const r of S.byPool[p.id]) {
+        if (r[1] < v0 || r[0] > v1) continue; const X0 = x(r[0]), X1 = Math.max(X0 + 1, x(r[1]));
+        if (r[2] === "down") { const off = r[3] === "off_shift"; ctx.globalAlpha = off ? .22 : .5; ctx.fillStyle = off ? mut : actCol("down"); ctx.fillRect(X0, y + 1, X1 - X0, g.RH - 2); ctx.globalAlpha = 1; continue; }
+        const l = Math.min(lanes.get(r) || 0, 5); ctx.fillStyle = actCol(r[2]); ctx.fillRect(X0, y + 2.5 + l * lh, X1 - X0, Math.max(2, lh - 1));
+        if (r[10] === "interrupted") { ctx.fillStyle = ink; ctx.fillRect(X1 - 2, y + 2.5 + l * lh, 2, Math.max(2, lh - 1)); }
+      }
+      ctx.restore();
+    });
+    const X = Math.round(x(this.t)) + .5; ctx.strokeStyle = ink; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(X, g.top - 6); ctx.lineTo(X, H); ctx.stroke();
+  }
+  hit(e) {
+    const S = this.S, g = this.geo(), b = this.cv.getBoundingClientRect(), mx = e.clientX - b.left, my = e.clientY - b.top, [v0, v1] = this.view();
+    if (mx < g.left) return {}; const t = v0 + (mx - g.left) / (g.W - g.left - 6) * (v1 - v0), i = Math.floor((my - g.top) / g.RH), p = S.rows[i];
+    const row = p ? S.byPool[p.id].filter(r => r[0] <= t && r[1] >= t).sort((a, b) => (a[2] === "down") - (b[2] === "down"))[0] : null;
+    return { t, p, row, mx, my };
+  }
+  hover(e) { const S = this.S, tip = this.q(".tip"), x = this.hit(e); if (!x.row) { tip.hidden = true; return; } const r = x.row; tip.hidden = false; tip.innerHTML = `<b>${esc(S.L(x.p.id))}</b> · ${actName(r[2])}${r[3] ? " · " + esc(REASON[r[3]] || r[3]) : ""}${r[5] ? " · " + esc(r[5]) : ""}<br>${fmt(S, r[0])} bis ${fmt(S, r[1])}${r[10] === "interrupted" ? " · unterbrochen" : ""}`; tip.style.left = Math.min(x.mx + 14, this.cv.clientWidth - 240) + "px"; tip.style.top = (x.my + 18) + "px"; }
+  renderTab() {
+    const S = this.S, pane = this.q(".tabpane"); [...this.root.querySelectorAll("[data-tab]")].forEach(b => b.classList.toggle("on", b.dataset.tab === this.tab));
+    if (this.tab === "share") {
+      const span = S.end - S.t0;
+      pane.innerHTML = `<p class="note">Der Zustandsverlauf einer Ressource wird nicht modelliert. Er ist die Summe ihrer Intervalle im Log.</p><div class="share">` + S.rows.map(p => {
+        const acc = {}; S.byPool[p.id].forEach(r => acc[r[2]] = (acc[r[2]] || 0) + (r[1] - r[0]) / (r[2] === "down" ? 1 : p.cap));
+        const parts = Object.entries(acc).sort((a, b) => b[1] - a[1]);
+        return `<span>${esc(S.L(p.id))}</span><div class="bar" title="${parts.map(([a, v]) => `${actName(a)} ${Math.round(v / span * 100)} %`).join(", ")}">${parts.map(([a, v]) => `<i style="--c:${actCol(a)};width:${v / span * 100}%"></i>`).join("")}</div>`;
+      }).join("") + "</div>";
+    } else if (this.tab === "rows") {
+      const per = new Map();
+      S.log.forEach(r => { if (DERIVED.has(r[2]) || !r[8].length) return; const k = [r[5], r[3], r[2], r[8][0]].join("|"); const e = per.get(k) || { op: r[3], act: r[2], p: r[8][0], d: 0, helpers: new Set() }; e.d += r[1] - r[0]; r[8].slice(1).forEach(x => e.helpers.add(S.L(x))); per.set(k, e); });
+      const agg = new Map(); per.forEach(e => { const k = [e.op, e.act, e.p].join("|"); const a = agg.get(k) || { ...e, n: 0, d: 0, helpers: new Set() }; a.n++; a.d += e.d; e.helpers.forEach(x => a.helpers.add(x)); agg.set(k, a); });
+      const rows = [...agg.values()].sort((a, b) => a.op.localeCompare(b.op) || a.p.localeCompare(b.p));
+      pane.innerHTML = `<p class="note">Aus dem Log zurückgerechnet: Welche Ressource hat welchen Schritt gemacht, mit wem, wie lange. So entsteht ein Modell aus Rückmeldedaten.</p><div class="scroll"><table><tr><th>Schritt</th><th>Phase</th><th>Ressource</th><th>beteiligt</th><th>Anzahl</th><th>mittlere Dauer</th></tr>` +
+        rows.slice(0, 40).map(a => `<tr><td class="mono">${esc(a.op)}</td><td>${actName(a.act)}</td><td><b>${esc(S.L(a.p))}</b></td><td>${[...a.helpers].join(", ") || "–"}</td><td class="num">${a.n}</td><td class="num">${de(a.d / a.n)} min</td></tr>`).join("") + "</table></div>";
+    } else {
+      const seq = {}; S.log.forEach(r => { if (DERIVED.has(r[2]) || !r[5]) return; const s = seq[r[5]] = seq[r[5]] || { type: r[6], ops: [] }; if (s.ops[s.ops.length - 1] !== r[3]) s.ops.push(r[3]); });
+      const byType = {}; Object.values(seq).forEach(s => { const m = byType[s.type] = byType[s.type] || {}; const k = s.ops.join(" → "); m[k] = (m[k] || 0) + 1; });
+      pane.innerHTML = `<p class="note">Die Schrittfolgen je Token-Typ, wie sie im Log vorkommen. Varianten wie Nacharbeit oder Ausweichen werden sichtbar.</p><div class="scroll"><table><tr><th>Typ</th><th>Schrittfolge</th><th>Anzahl</th></tr>` +
+        Object.entries(byType).flatMap(([t, m]) => Object.entries(m).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([k, n]) => `<tr><td><b>${esc(t)}</b></td><td class="mono">${esc(k)}</td><td class="num">${n}</td></tr>`)).join("") + "</table></div>";
+    }
+  }
+}
+
+/* ------------------------------------------------------------- stage panel */
+function stageInfo(S) {
+  const k = S.kpi, all = ["keine Rüstzeiten", "alles an einem Ort", "Transport braucht keine Zeit", "Maschinen brauchen niemanden", "Puffer unbegrenzt", "24-Stunden-Betrieb", "keine Störungen"];
+  $("#stageInfo").innerHTML = `<div class="stagegrid">
+    <div class="panel kpi"><b>${de(k.makespan)} h</b><span>bis alle Aufträge fertig sind</span></div>
+    <div class="panel kpi"><b>${k.ontime} von ${k.orders}</b><span>Aufträge termingerecht (1 Tag)</span></div>
+    <div class="panel kpi"><b>${de(k.lead)} h</b><span>mittlere Durchlaufzeit</span></div>
+    <div class="panel kpi"><b>${k.pools} · ${k.rows} · ${k.places}</b><span>Pools · Zeilen · Orte</span></div></div>
+    <div class="grid2e" style="margin-bottom:14px">
+      <div class="panel"><h4>Kommt in dieser Stufe dazu</h4><ul class="plain">${S.added.map(a => `<li>${esc(a)}</li>`).join("")}</ul>
+        ${S.tight.length ? `<h4 style="margin-top:12px">Der Prüfer meldet vor dem Lauf</h4><ul class="plain">${S.tight.map(a => `<li><span class="pill warn">eng</span> ${esc(a)}</li>`).join("")}</ul>` : ""}</div>
+      <div class="panel"><h4>Noch angenommen</h4><div class="assume">${all.map(a => `<span class="${S.assumed.includes(a) ? "" : "done"}">${S.assumed.includes(a) ? esc(a) : "modelliert: " + esc(a.replace(/^keine? |^alles an einem Ort$|^Transport braucht keine Zeit$|^Maschinen brauchen niemanden$|^Puffer unbegrenzt$|^24-Stunden-Betrieb$/, m => ({ "alles an einem Ort": "Layout", "Transport braucht keine Zeit": "Transport", "Maschinen brauchen niemanden": "Personal und Werkzeug", "Puffer unbegrenzt": "Puffer", "24-Stunden-Betrieb": "Kalender" }[m] || "")))}</span>`).join("")}</div>
+        <h4 style="margin-top:12px">Wofür das Modell reicht</h4><ul class="plain">${S.purposes.map(p => `<li><span class="pill ${p.ok ? "ok" : ""}">${p.ok ? "reicht" : "offen"}</span> ${esc(p.name)}${p.ok ? "" : ` <span class="note">(${p.open.map(esc).join(", ")})</span>`}</li>`).join("")}</ul></div>
+    </div>`;
+}
+
+/* ----------------------------------------------------------------- findings */
+const FIND = [
+  ["error", "POOL-UNKNOWN", "options[mill:H2 @ mil2]", "Die Zeile belegt „mil2“. Das ist kein Pool.", "Meintest du „mill2“?", "first"],
+  ["error", "PLACE-UNKNOWN", "places[celll]", "Der Ort „celll“ wird benutzt, hat aber keine Koordinaten.", "In die Orte aufnehmen.", "none"],
+  ["error", "OP-NO-OPTION", "orders[BA9].route[2]", "Nichts kann „asemble“. 1 Auftrag mit 40 Teilen wird nie fertig.", "Meintest du „assemble“?", "first"],
+  ["error", "MATERIAL-NO-SOURCE", "options[assemble @ bench].consumes", "Montieren braucht „sealkit“. Das ist weder im Bestand noch erzeugt es eine Zeile.", "Bestand anlegen oder eine erzeugende Zeile ergänzen.", "none"],
+  ["error", "NO-MOVER", "options[move:H1]", "Nichts bewegt „H1“. 8 Übergänge der Route sind unmöglich, der erste ist Lager → Säge (Auftrag BA1).", "Eine Transport-Zeile ergänzen oder die Stationen an einen Ort legen.", "part"],
+  ["error", "NEVER-TOGETHER", "options[saw @ saw]", "Die Säge arbeitet von 16 bis 24 Uhr, die Bediener von 0 bis 16 Uhr. Sie treffen sich nie, die Arbeit kann nicht starten.", "Kalender angleichen oder einen weiteren Pool in die Gruppe nehmen.", "none"],
+  ["error", "ATOMIC-NEVER-FITS", "options[anneal @ mill2]", "Der Schritt darf nicht unterbrochen werden und dauert 600 min. Die längste gemeinsame Schicht hat 480 min.", "Schritt teilen, Schicht verlängern oder Unterbrechung erlauben.", "none"],
+  ["warning", "SETUP-FREE", "setups[mill2]", "Fräse 2 wechselt zwischen H1 und H2, ohne dass eine Rüstzeit hinterlegt ist.", "Rüstzeile ergänzen oder den Rüstzustand entfernen.", "none"],
+  ["warning", "OVERLOAD", "pools[as1]", "Erwartete Arbeit 1065 min, verfügbar 480 min im Zeitraum (222 %). Für „anneal“ gibt es keine Alternative.", "Mehr Kapazität, längerer Kalender, eine weitere geeignete Ressource oder ein späterer Termin.", "none"],
+  ["info", "TIGHT", "pools[mill2]", "Erwartete Arbeit 1380 min bei 1440 min verfügbar (96 %), ohne Rüsten und Transport.", "Engpass-Kandidat. In der Simulation prüfen.", "none"],
+  ["info", "POOL-UNUSED", "pools[forklift]", "Keine Zeile belegt den Stapler.", "Entfernen oder die Zeilen ergänzen, für die er gedacht ist.", "none"],
+  ["info", "ROW-UNUSED", "options[wash @ deburr_cell]", "Keine Route enthält den Schritt „wash“.", "", "none"],
+];
+(function findings() {
+  const SEV = { error: "Fehler", warning: "Warnung", info: "Hinweis" }, V1 = { first: "Die Validierung bricht hier mit einem ValueError ab. Alle weiteren Befunde bleiben unsichtbar, bis dieser behoben ist.", part: "Geprüft wird nur, ob benötigte Prozesse irgendwo angeboten werden, nicht ob ein Auftrag jeden Übergang schafft.", none: "Keine Prüfung dieser Art. Der Fehler zeigt sich erst in der Simulation oder gar nicht." };
+  let filter = "all", sel = 0;
+  function render() {
+    $("#fFilter").innerHTML = [["all", "Alle"], ["error", "Fehler"], ["warning", "Warnungen"], ["info", "Hinweise"]].map(([k, l]) => `<button class="btn ${filter === k ? "on" : ""}" data-f="${k}">${l} ${k === "all" ? FIND.length : FIND.filter(f => f[0] === k).length}</button>`).join("");
+    $("#fList").innerHTML = FIND.map((f, i) => filter === "all" || f[0] === filter ? `<button class="fi ${f[0]} ${i === sel ? "sel" : ""}" data-i="${i}"><small>${SEV[f[0]]}</small><span><b>${esc(f[3].split(". ")[0])}.</b><code>${esc(f[2])}</code></span></button>` : "").join("");
+    const f = FIND[sel];
+    $("#fDetail").innerHTML = `<h4>${SEV[f[0]]} · <span class="mono">${f[1]}</span></h4><p><b>Wo</b><br><code>${esc(f[2])}</code></p><p><b>Was</b><br>${esc(f[3])}</p>${f[4] ? `<p><b>Hinweis</b><br>${esc(f[4])}</p>` : ""}<p class="note"><b>In v1 heute</b><br>${V1[f[5]]}</p>`;
+  }
+  $("#pruefung").addEventListener("click", e => { const b = e.target.closest("[data-f]"), i = e.target.closest("[data-i]"); if (b) { filter = b.dataset.f; const first = FIND.findIndex(f => filter === "all" || f[0] === filter); sel = first; } if (i) sel = +i.dataset.i; if (b || i) render(); });
+  render();
+})();
+
+/* ---------------------------------------------------------------- migration */
+const MIG = [
+  ["ProductionProcess mit Zeitmodell", "eine Option-Zeile je Prozess × Ressource", "ok", "Die Zeile entsteht aus resource.process_ids. Die Dauer kommt aus dem Zeitmodell des Prozesses."],
+  ["CapabilityProcess, RequiredCapabilityProcess", "Zeilen aus dem Fähigkeitsabgleich", "ok", "Der Abgleich läuft einmal im Übersetzer statt bei jeder Anfrage in der Simulation."],
+  ["TransportProcess, LinkTransportProcess, Links", "Transport-Zeilen, Orte mit Verbindungen", "ok", "Wege über Verbindungen werden vorab als Tabelle „nächster Abschnitt“ gerechnet."],
+  ["CompoundProcess", "mehrere Zeilen für denselben Schritt", "ok", "Alternativen sind in der Eignungstabelle der Normalfall."],
+  ["ProcessModelProcess, Varianten je Ressource", "Phasen an der Zeile oder Unter-Route", "rule", "Manuell plus automatisch wird zu Phasen. Ein System mit eigenen Schritten wird zu einer Unter-Route, wie bei der Zelle."],
+  ["ReworkProcess", "Regel an der Prüf-Zeile, die Schritte einfügt", "rule", "Gezeigt an der AOI-Schleife im Elektronik-Lauf."],
+  ["Resource mit Kapazität, Ort, Ports", "Pool, Ort, Pufferplätze als Pool", "ok", "Eingangs- und Ausgangspuffer werden zu Plätzen am Ort."],
+  ["SetupState", "Rüstzustand an der Zeile, Rüsttabelle", "ok", "Reihenfolgeabhängige Zeiten sind eine Zeile je Übergang."],
+  ["BreakDownState, MaintenanceState", "Verfügbarkeit je Pool, Wartung als Auftrag", "ok", "Die Wartung nach Zähler ist im Spritzguss-Lauf gezeigt."],
+  ["ProcessBreakDownState", "Störung eines Hilfspools der Zeile", "rule", "Der Prozess bekommt auf dieser Ressource einen eigenen Hilfspool. Er steht in den Zeilen des Prozesses und fällt aus. Die Ressource arbeitet mit den anderen Prozessen weiter. Im Übersetzer umgesetzt."],
+  ["NonScheduledState, Schichtmodelle", "Kalender je Pool", "ok", "Auch für Werker, was heute fehlt."],
+  ["ChargingState", "Laden als Service-Auftrag nach Betriebszeit", "rule", "Nach einer Zahl Betriebsminuten entsteht ein Lade-Auftrag mit Vorrang. Das Fahrzeug fährt zur Ladestation und ist so lange belegt. Im Übersetzer umgesetzt, im Lauf Verfügbarkeit gezeigt."],
+  ["ResourceDependency, ToolDependency, ProcessDependency", "weitere Belegungsgruppe an der Zeile", "ok", "Werker, Werkzeug und Vorrichtung sind Pools in der Zeile."],
+  ["AssemblyDependency, DisassemblyDependency", "Verbrauch und Erzeugnis an der Zeile", "rule", "Mengen und Auftragsbezug müssen beim Übersetzen geprüft werden."],
+  ["LotDependency, order_pure, lot_slots, ScheduleAdmission", "ein Token mit Menge, Pufferplätze zählen Träger", "rule", "Die Körnung ändert sich: ein Token statt vieler Teile. Auswertungen je Stück brauchen dann die Menge am Intervall."],
+  ["Product mit Prozessliste", "Token-Typ und Route", "ok", ""],
+  ["PrecedenceGraphProcessModel", "Route als Vorranggraph", "ok", "Die Route eines Tokens ist eine Liste oder ein Graph: Knoten und ihre Vorgänger. Der Kern startet, was frei ist. Der Übersetzer erkennt Kette und Graph selbst."],
+  ["Source, Sink, Auftragsdaten", "Freigaben nach Zeit oder Ankunftsprozess", "ok", ""],
+  ["Queue, Store", "Ort mit Pufferplätzen", "ok", ""],
+  ["Conveyor", "Orte, Verbindungen, Plätze", "rule", "Staut korrekt. Teilung und Geschwindigkeit je Abschnitt fehlen."],
+  ["Steuerungsregeln, Routing-Heuristiken", "Policy mit drei Funktionen", "rule", "Jede Regel muss einmal nachgebaut werden. FIFO und Priorität sind da."],
+  ["Schedule, Plan nachfahren", "Replay-Regel", "ok", "Rund 60 Zeilen statt 158 im Controller."],
+  ["ScenarioData", "Änderungen an Tabellenzeilen", "open", "Konzept für Varianten und Optimierung fehlt noch."],
+  ["Event-Tabelle", "Intervall-Log", "rule", "Ein Adapter erzeugt aus Intervallen die heutige Event-Tabelle, damit Auswertungen weiterlaufen."],
+  ["Primitives, Hilfsmittel", "Tokens oder Hilfspools", "open", "Noch nicht gegen die v1-Semantik geprüft."],
+];
+(function migration() {
+  const ST = { ok: ["direkt", "ok"], rule: ["mit Regel", "warn"], open: ["offen", ""] }; let sel = 0;
+  function render() {
+    $("#migTable").innerHTML = "<tr><th>v1</th><th>wird in v2 zu</th><th>Stand</th></tr>" + MIG.map((m, i) => `<tr tabindex="0" data-m="${i}" class="${i === sel ? "sel" : ""}"><td>${esc(m[0])}</td><td>${esc(m[1])}</td><td><span class="pill ${ST[m[2]][1]}">${ST[m[2]][0]}</span></td></tr>`).join("");
+    const m = MIG[sel], n = k => MIG.filter(x => x[2] === k).length;
+    $("#migDetail").innerHTML = `<h4>${esc(m[0])}</h4><p><b>In v2</b><br>${esc(m[1])}</p>${m[3] ? `<p>${esc(m[3])}</p>` : ""}<p class="note" style="margin-top:14px">Von ${MIG.length} Konzepten: ${n("ok")} direkt, ${n("rule")} mit einer Übersetzungsregel, ${n("open")} offen.</p>`;
+  }
+  $("#migTable").addEventListener("click", e => { const r = e.target.closest("[data-m]"); if (r) { sel = +r.dataset.m; render(); } });
+  $("#migTable").addEventListener("keydown", e => { const r = e.target.closest("[data-m]"); if (r && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); sel = +r.dataset.m; render(); $(`[data-m="${sel}"]`).focus(); } });
+  render();
+})();
+
+function renderCompare(c) {
+  const el = $("#cmp");
+  if (!el || !c) return;
+  const de = (v, d) => v.toLocaleString("de-DE", { minimumFractionDigits: d, maximumFractionDigits: d });
+  const names = { "output": "Ausstoß", "lead": "Durchlaufzeit" };
+  let html = "<tr><th>Modell</th><th>Kennzahl</th><th class='num'>v1</th><th class='num'>v2</th><th class='num'>Abweichung</th><th class='num'>Streuung v1</th></tr>";
+  for (const r of c.results) {
+    if (r.error) { html += `<tr><td><b>${esc(r.name)}</b></td><td colspan="5">${esc(r.error)}</td></tr>`; continue; }
+    const rows = r.rows.filter(x => x[1] != null && x[2] != null && (x[0].startsWith("output") || x[0].startsWith("lead")));
+    const util = r.rows.filter(x => x[1] != null && x[2] != null && /^(busy|setup|down) /.test(x[0]));
+    const worst = util.reduce((m, x) => Math.max(m, Math.abs(x[2] - x[1])), 0);
+    rows.forEach((x, i) => {
+      const [kind, ...rest] = x[0].split(" ");
+      const lead = kind === "lead";
+      html += `<tr>${i === 0 ? `<td rowspan="${rows.length + 1}"><b>${esc(r.name)}</b></td>` : ""}<td>${names[kind]} ${esc(rest.join(" "))}</td>`
+        + `<td class="num">${de(x[1], lead ? 1 : 0)}</td><td class="num">${de(x[2], lead ? 1 : 0)}</td>`
+        + `<td class="num">${x[1] ? (x[2] >= x[1] ? "+" : "−") + de(Math.abs(x[2] - x[1]) / x[1] * 100, 0) + " %" : ""}</td>`
+        + `<td class="num">${de(x[3], lead ? 1 : 0)}</td></tr>`;
+    });
+    html += `<tr><td>Zeitanteile von ${util.length} Zuständen</td><td class="num" colspan="3">größte Abweichung ${de(worst * 100, 1)} Prozentpunkte</td><td></td></tr>`;
+  }
+  el.innerHTML = html;
+}
+
+/* --------------------------------------------------------------------- boot */
+try {
+  const sc = window.DATA.scenarios;
+  players.p1 = new Player($("#player1"), [
+    { key: "spritzguss", label: "Spritzguss", data: sc.spritzguss }, { key: "sensor", label: "Sensormontage", data: sc.sensor },
+    { key: "container", label: "Sondercontainerbau", data: sc.container }, { key: "elektronik", label: "Elektronik", data: sc.elektronik },
+    { key: "automotive", label: "Automotive", data: sc.automotive }, { key: "zelle", label: "Zelle", data: sc.zelle },
+    { key: "netzwerk", label: "Produktionsnetzwerk", data: sc.netzwerk }, { sep: true },
+    { key: "mengen", label: "Mengen", data: sc.mengen }, { key: "taktlinie", label: "Taktlinie", data: sc.taktlinie },
+    { key: "montage", label: "Mehrstufige Montage", data: sc.montage }, { key: "touren", label: "Touren und Bestand", data: sc.touren },
+    { sep: true },
+    { key: "plan", label: "Plan", data: sc.plan }, { key: "replay", label: "Plan nachfahren mit Störung", data: sc.replay }]);
+  players.p2 = new Player($("#player2"), window.DATA.stages.map((s, i) => ({ key: "s" + i, label: s.title, data: s })), stageInfo);
+  $("#player2 .pick").after($("#stageInfo"));
+  renderCompare(window.DATA.compare);
+  $("#netFacts").innerHTML = sc.netzwerk.facts.map(f => `<li>${esc(f)}</li>`).join("") + "<li>Rohmaterial-Transporte entstehen von selbst, weil das Werk Material verbraucht, das beim Lieferanten liegt</li><li>Fällt Werk B aus, wählen neue Aufträge Werk A</li>";
+} catch (err) {
+  document.querySelector("main").prepend(h("p", "panel", "Die Daten der Läufe konnten nicht geladen werden: " + esc(err.message)));
+}
+show();
+</script>
+</body>
+</html>

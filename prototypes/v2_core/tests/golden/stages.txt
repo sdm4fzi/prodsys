@@ -1,0 +1,78 @@
+
+S0 rough   [4 pools, 7 rows, 1 places, 0 changeovers, 0 calendars]
+  diagnosis: 0 errors, 0 warnings, 0 notes
+  assumed:   no changeover times; everything at one place; moves take no time; machines need nobody and nothing; buffers are unlimited; 24 h operation; no breakdowns
+  simulated: all orders done after 15.3 h, mean lead time 10.8 h, on time 8/8;  busiest: mill1 78%, mill2 78%, bench 49%, saw 39%
+  answers:   rough-cut capacity ok; scheduling (open: changeover, people & tools, calendars); layout & material flow (open: layout, transport, buffers); robustness of a plan (open: calendars, breakdowns, buffers)
+
+S1 + changeover, fixture   [5 pools, 7 rows, 1 places, 2 changeovers, 0 calendars]
+  diagnosis: 0 errors, 0 warnings, 0 notes
+  assumed:   everything at one place; moves take no time; buffers are unlimited; 24 h operation; no breakdowns
+  simulated: all orders done after 17.1 h, mean lead time 12.0 h, on time 8/8;  busiest: mill2 86%, mill1 77%, fixH2 71%, bench 44%
+  answers:   rough-cut capacity ok; scheduling (open: calendars); layout & material flow (open: layout, transport, buffers); robustness of a plan (open: calendars, breakdowns, buffers)
+
+S2 + layout, transport   [6 pools, 8 rows, 7 places, 2 changeovers, 0 calendars]
+  diagnosis: 0 errors, 0 warnings, 0 notes
+  assumed:   buffers are unlimited; 24 h operation; no breakdowns
+  simulated: all orders done after 17.4 h, mean lead time 12.3 h, on time 8/8;  busiest: mill2 85%, mill1 76%, fixH2 70%, bench 43%
+  answers:   rough-cut capacity ok; scheduling (open: calendars); layout & material flow (open: buffers); robustness of a plan (open: calendars, breakdowns, buffers)
+
+S3 + operators, assemblers   [10 pools, 8 rows, 7 places, 2 changeovers, 0 calendars]
+  diagnosis: 0 errors, 0 warnings, 0 notes
+  assumed:   buffers are unlimited; 24 h operation; no breakdowns
+  simulated: all orders done after 17.3 h, mean lead time 12.4 h, on time 8/8;  busiest: mill1 79%, mill2 76%, fixH2 72%, as1 52%
+  answers:   rough-cut capacity ok; scheduling (open: calendars); layout & material flow (open: buffers); robustness of a plan (open: calendars, breakdowns, buffers)
+
+S4 + buffers, shifts, breakdowns   [13 pools, 8 rows, 7 places, 2 changeovers, 5 calendars]
+  diagnosis: 0 errors, 0 warnings, 2 notes
+    info    TIGHT     pools[as1]: expected work 450 min, available 480 min in the horizon (94%, without changeovers and transport)
+    info    TIGHT     pools[as2]: expected work 450 min, available 480 min in the horizon (94%, without changeovers and transport)
+  assumed:   nothing
+  simulated: all orders done after 31.1 h, mean lead time 22.9 h, on time 2/8;  busiest: mill1 44%, mill2 42%, fixH2 40%, as1 29%
+  answers:   rough-cut capacity ok; scheduling ok; layout & material flow ok; robustness of a plan ok
+
+The same model with typical mistakes: one call, every finding, each with a path and a hint
+  error   POOL-UNKNOWN       options[mill:H2 @ mil2]
+          claims 'mil2', which is not a pool
+          -> did you mean 'mill2'?
+  error   PLACE-UNKNOWN      places[celll]
+          'celll' is used but has no coordinates
+          -> add it to places
+  error   OP-NO-OPTION       orders[BA9].route[2]
+          nothing can do 'asemble': 1 orders (40 pieces) can never finish
+          -> did you mean 'assemble'?
+  error   MATERIAL-NO-SOURCE options[assemble @ bench].consumes
+          needs 1 x 'sealkit', which is neither in stock nor produced by any row
+          -> add stock['sealkit'] or a row that produces it
+  error   NO-MOVER           options[move:H1]
+          nothing moves 'H1': 8 transfers of its route are impossible, first store -> saw (order BA1)
+          -> add Option('move', claims=((mover,),)) or put the stations at one place
+  error   NO-MOVER           options[move:H2]
+          nothing moves 'H2': 7 transfers of its route are impossible, first store -> saw (order BA2)
+          -> add Option('move', claims=((mover,),)) or put the stations at one place
+  error   NEVER-TOGETHER     options[saw @ saw]
+          saw works [(960, 1440)], op1/op2 work [(0, 960)]: they never meet, the work can never start
+          -> align the calendars or add an alternative pool to the group
+  error   ATOMIC-NEVER-FITS  options[anneal @ mill2]
+          must not be interrupted and takes 600 min, the longest common shift is 480 min
+          -> split the op, lengthen the shift or allow interruption
+  warning SETUP-FREE         setups[mill2]
+          changes between H1, H2 without any changeover time
+          -> add setups[('mill2', None, None)] or drop mode= if there is none
+  warning OVERLOAD           pools[as1]
+          expected work 1065 min, available 480 min in the horizon (222%, without changeovers and transport); no alternative for anneal
+          -> more capacity, a longer calendar, another eligible resource or a later due date
+  info    TIGHT              pools[mill2]
+          expected work 1380 min, available 1440 min in the horizon (96%, without changeovers and transport); no alternative for anneal
+          -> more capacity, a longer calendar, another eligible resource or a later due date
+  info    TIGHT              pools[as2]
+          expected work 465 min, available 480 min in the horizon (97%, without changeovers and transport)
+          -> more capacity, a longer calendar, another eligible resource or a later due date
+  info    TIGHT              pools[saw]
+          expected work 420 min, available 480 min in the horizon (88%, without changeovers and transport); no alternative for saw
+          -> more capacity, a longer calendar, another eligible resource or a later due date
+  info    POOL-UNUSED        pools[forklift]
+          no row claims it
+          -> remove it or add the rows it is for
+  info    ROW-UNUSED         options[wash @ deburr_cell]
+          no route contains this op

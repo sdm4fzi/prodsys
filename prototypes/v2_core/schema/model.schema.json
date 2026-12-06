@@ -1,0 +1,1801 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "prodsys2 model",
+ "type": "object",
+ "properties": {
+  "pools": {
+   "type": "array",
+   "items": {
+    "$ref": "#/$defs/pools"
+   }
+  },
+  "options": {
+   "type": "array",
+   "items": {
+    "$ref": "#/$defs/options"
+   }
+  },
+  "products": {
+   "type": "array",
+   "items": {
+    "$ref": "#/$defs/products"
+   }
+  },
+  "sources": {
+   "type": "array",
+   "items": {
+    "$ref": "#/$defs/sources"
+   }
+  },
+  "orders": {
+   "type": "array",
+   "items": {
+    "$ref": "#/$defs/orders"
+   }
+  },
+  "stock": {
+   "type": "array",
+   "items": {
+    "$ref": "#/$defs/stock"
+   }
+  },
+  "reorders": {
+   "type": "array",
+   "items": {
+    "$ref": "#/$defs/reorders"
+   }
+  },
+  "calendars": {
+   "type": "array",
+   "items": {
+    "$ref": "#/$defs/calendars"
+   }
+  },
+  "failures": {
+   "type": "array",
+   "items": {
+    "$ref": "#/$defs/failures"
+   }
+  },
+  "services": {
+   "type": "array",
+   "items": {
+    "$ref": "#/$defs/services"
+   }
+  },
+  "schema": {
+   "const": "prodsys2/1"
+  },
+  "places": {
+   "type": "object",
+   "additionalProperties": {
+    "type": "array",
+    "items": {
+     "type": "number"
+    },
+    "minItems": 2,
+    "maxItems": 2
+   },
+   "description": "id -> (x, y)"
+  },
+  "setups": {
+   "type": "array",
+   "items": {
+    "$ref": "#/$defs/setup"
+   }
+  },
+  "slots": {
+   "type": "object",
+   "additionalProperties": {
+    "type": "string"
+   },
+   "description": "place -> pool of its input slots"
+  },
+  "out_slots": {
+   "type": "object",
+   "additionalProperties": {
+    "type": "string"
+   },
+   "description": "place -> pool of its output slots"
+  },
+  "links": {
+   "type": "array",
+   "items": {
+    "type": "array",
+    "items": {
+     "type": "string"
+    }
+   },
+   "description": "(place, next place)"
+  },
+  "regions": {
+   "type": "object",
+   "description": "region -> (gate, places inside)"
+  },
+  "distances": {
+   "type": "array",
+   "description": "[place, place, distance]: (place, place) -> distance, where not the straight one"
+  },
+  "metric": {
+   "enum": [
+    "",
+    "manhattan",
+    "euclidean"
+   ],
+   "description": "straight distance: \"\" = manhattan, or \"euclidean\""
+  },
+  "rules": {
+   "type": "object",
+   "properties": {
+    "route": {
+     "description": "one rule, or a rule per token type ('*' = all others); default: least_work",
+     "anyOf": [
+      {
+       "anyOf": [
+        {
+         "enum": [
+          "first",
+          "random",
+          "least_work",
+          "least_work_random_ties"
+         ]
+        },
+        {
+         "type": "object",
+         "description": "the first row, as declared",
+         "properties": {
+          "rule": {
+           "const": "first"
+          }
+         },
+         "required": [
+          "rule"
+         ],
+         "additionalProperties": false
+        },
+        {
+         "type": "object",
+         "description": "any row, at random",
+         "properties": {
+          "rule": {
+           "const": "random"
+          }
+         },
+         "required": [
+          "rule"
+         ],
+         "additionalProperties": false
+        },
+        {
+         "type": "object",
+         "description": "the row with the least work in front of it (waiting, in work, on the way)",
+         "properties": {
+          "rule": {
+           "const": "least_work"
+          }
+         },
+         "required": [
+          "rule"
+         ],
+         "additionalProperties": false
+        },
+        {
+         "type": "object",
+         "description": "least work, ties broken at random (what v1 calls shortest_queue)",
+         "properties": {
+          "rule": {
+           "const": "least_work_random_ties"
+          }
+         },
+         "required": [
+          "rule"
+         ],
+         "additionalProperties": false
+        }
+       ]
+      },
+      {
+       "type": "object",
+       "additionalProperties": {
+        "anyOf": [
+         {
+          "enum": [
+           "first",
+           "random",
+           "least_work",
+           "least_work_random_ties"
+          ]
+         },
+         {
+          "type": "object",
+          "description": "the first row, as declared",
+          "properties": {
+           "rule": {
+            "const": "first"
+           }
+          },
+          "required": [
+           "rule"
+          ],
+          "additionalProperties": false
+         },
+         {
+          "type": "object",
+          "description": "any row, at random",
+          "properties": {
+           "rule": {
+            "const": "random"
+           }
+          },
+          "required": [
+           "rule"
+          ],
+          "additionalProperties": false
+         },
+         {
+          "type": "object",
+          "description": "the row with the least work in front of it (waiting, in work, on the way)",
+          "properties": {
+           "rule": {
+            "const": "least_work"
+           }
+          },
+          "required": [
+           "rule"
+          ],
+          "additionalProperties": false
+         },
+         {
+          "type": "object",
+          "description": "least work, ties broken at random (what v1 calls shortest_queue)",
+          "properties": {
+           "rule": {
+            "const": "least_work_random_ties"
+           }
+          },
+          "required": [
+           "rule"
+          ],
+          "additionalProperties": false
+         }
+        ]
+       }
+      }
+     ]
+    },
+    "sequence": {
+     "description": "one rule, or a rule per pool ('*' = all others); default: priority",
+     "anyOf": [
+      {
+       "anyOf": [
+        {
+         "enum": [
+          "fifo",
+          "lifo",
+          "priority",
+          "spt",
+          "edd",
+          "same_mode",
+          "weighted",
+          "shortest_trip",
+          "nearest_origin",
+          "nearest_origin_shortest_target_queue",
+          "nearest_origin_longest_target_queue"
+         ]
+        },
+        {
+         "type": "object",
+         "description": "first come, first served",
+         "properties": {
+          "rule": {
+           "const": "fifo"
+          }
+         },
+         "required": [
+          "rule"
+         ],
+         "additionalProperties": false
+        },
+        {
+         "type": "object",
+         "description": "last come, first served",
+         "properties": {
+          "rule": {
+           "const": "lifo"
+          }
+         },
+         "required": [
+          "rule"
+         ],
+         "additionalProperties": false
+        },
+        {
+         "type": "object",
+         "description": "highest priority first, first come first served within one",
+         "properties": {
+          "rule": {
+           "const": "priority"
+          }
+         },
+         "required": [
+          "rule"
+         ],
+         "additionalProperties": false
+        },
+        {
+         "type": "object",
+         "description": "shortest work first",
+         "properties": {
+          "rule": {
+           "const": "spt"
+          }
+         },
+         "required": [
+          "rule"
+         ],
+         "additionalProperties": false
+        },
+        {
+         "type": "object",
+         "description": "earliest due date first",
+         "properties": {
+          "rule": {
+           "const": "edd"
+          }
+         },
+         "required": [
+          "rule"
+         ],
+         "additionalProperties": false
+        },
+        {
+         "type": "object",
+         "description": "campaign: what needs no changeover first",
+         "properties": {
+          "rule": {
+           "const": "same_mode"
+          }
+         },
+         "required": [
+          "rule"
+         ],
+         "additionalProperties": false
+        },
+        {
+         "type": "object",
+         "description": "lowest score first: work x minutes + due x due date - priority x priority - waited x minutes waiting + setup if it needs a changeover",
+         "properties": {
+          "rule": {
+           "const": "weighted"
+          },
+          "priority": {},
+          "due": {},
+          "work": {},
+          "waited": {},
+          "setup": {}
+         },
+         "required": [
+          "rule"
+         ],
+         "additionalProperties": false
+        },
+        {
+         "type": "object",
+         "description": "mover: the shortest loaded trip first",
+         "properties": {
+          "rule": {
+           "const": "shortest_trip"
+          }
+         },
+         "required": [
+          "rule"
+         ],
+         "additionalProperties": false
+        },
+        {
+         "type": "object",
+         "description": "mover: the nearest pick-up first",
+         "properties": {
+          "rule": {
+           "const": "nearest_origin"
+          }
+         },
+         "required": [
+          "rule"
+         ],
+         "additionalProperties": false
+        },
+        {
+         "type": "object",
+         "description": "mover: the nearest pick-up first, then the target with the shortest queue",
+         "properties": {
+          "rule": {
+           "const": "nearest_origin_shortest_target_queue"
+          }
+         },
+         "required": [
+          "rule"
+         ],
+         "additionalProperties": false
+        },
+        {
+         "type": "object",
+         "description": "mover: the nearest pick-up first, then the target with the longest queue",
+         "properties": {
+          "rule": {
+           "const": "nearest_origin_longest_target_queue"
+          }
+         },
+         "required": [
+          "rule"
+         ],
+         "additionalProperties": false
+        }
+       ]
+      },
+      {
+       "type": "object",
+       "additionalProperties": {
+        "anyOf": [
+         {
+          "enum": [
+           "fifo",
+           "lifo",
+           "priority",
+           "spt",
+           "edd",
+           "same_mode",
+           "weighted",
+           "shortest_trip",
+           "nearest_origin",
+           "nearest_origin_shortest_target_queue",
+           "nearest_origin_longest_target_queue"
+          ]
+         },
+         {
+          "type": "object",
+          "description": "first come, first served",
+          "properties": {
+           "rule": {
+            "const": "fifo"
+           }
+          },
+          "required": [
+           "rule"
+          ],
+          "additionalProperties": false
+         },
+         {
+          "type": "object",
+          "description": "last come, first served",
+          "properties": {
+           "rule": {
+            "const": "lifo"
+           }
+          },
+          "required": [
+           "rule"
+          ],
+          "additionalProperties": false
+         },
+         {
+          "type": "object",
+          "description": "highest priority first, first come first served within one",
+          "properties": {
+           "rule": {
+            "const": "priority"
+           }
+          },
+          "required": [
+           "rule"
+          ],
+          "additionalProperties": false
+         },
+         {
+          "type": "object",
+          "description": "shortest work first",
+          "properties": {
+           "rule": {
+            "const": "spt"
+           }
+          },
+          "required": [
+           "rule"
+          ],
+          "additionalProperties": false
+         },
+         {
+          "type": "object",
+          "description": "earliest due date first",
+          "properties": {
+           "rule": {
+            "const": "edd"
+           }
+          },
+          "required": [
+           "rule"
+          ],
+          "additionalProperties": false
+         },
+         {
+          "type": "object",
+          "description": "campaign: what needs no changeover first",
+          "properties": {
+           "rule": {
+            "const": "same_mode"
+           }
+          },
+          "required": [
+           "rule"
+          ],
+          "additionalProperties": false
+         },
+         {
+          "type": "object",
+          "description": "lowest score first: work x minutes + due x due date - priority x priority - waited x minutes waiting + setup if it needs a changeover",
+          "properties": {
+           "rule": {
+            "const": "weighted"
+           },
+           "priority": {},
+           "due": {},
+           "work": {},
+           "waited": {},
+           "setup": {}
+          },
+          "required": [
+           "rule"
+          ],
+          "additionalProperties": false
+         },
+         {
+          "type": "object",
+          "description": "mover: the shortest loaded trip first",
+          "properties": {
+           "rule": {
+            "const": "shortest_trip"
+           }
+          },
+          "required": [
+           "rule"
+          ],
+          "additionalProperties": false
+         },
+         {
+          "type": "object",
+          "description": "mover: the nearest pick-up first",
+          "properties": {
+           "rule": {
+            "const": "nearest_origin"
+           }
+          },
+          "required": [
+           "rule"
+          ],
+          "additionalProperties": false
+         },
+         {
+          "type": "object",
+          "description": "mover: the nearest pick-up first, then the target with the shortest queue",
+          "properties": {
+           "rule": {
+            "const": "nearest_origin_shortest_target_queue"
+           }
+          },
+          "required": [
+           "rule"
+          ],
+          "additionalProperties": false
+         },
+         {
+          "type": "object",
+          "description": "mover: the nearest pick-up first, then the target with the longest queue",
+          "properties": {
+           "rule": {
+            "const": "nearest_origin_longest_target_queue"
+           }
+          },
+          "required": [
+           "rule"
+          ],
+          "additionalProperties": false
+         }
+        ]
+       }
+      }
+     ]
+    },
+    "helper": {
+     "description": "one rule, or a rule per model ('*' = all others); default: nearest",
+     "anyOf": [
+      {
+       "anyOf": [
+        {
+         "enum": [
+          "nearest",
+          "first",
+          "least_used"
+         ]
+        },
+        {
+         "type": "object",
+         "description": "the nearest one",
+         "properties": {
+          "rule": {
+           "const": "nearest"
+          }
+         },
+         "required": [
+          "rule"
+         ],
+         "additionalProperties": false
+        },
+        {
+         "type": "object",
+         "description": "as declared: the order of the group is a preference",
+         "properties": {
+          "rule": {
+           "const": "first"
+          }
+         },
+         "required": [
+          "rule"
+         ],
+         "additionalProperties": false
+        },
+        {
+         "type": "object",
+         "description": "the one that was taken least often: spreads the work",
+         "properties": {
+          "rule": {
+           "const": "least_used"
+          }
+         },
+         "required": [
+          "rule"
+         ],
+         "additionalProperties": false
+        }
+       ]
+      },
+      {
+       "type": "object",
+       "additionalProperties": {
+        "anyOf": [
+         {
+          "enum": [
+           "nearest",
+           "first",
+           "least_used"
+          ]
+         },
+         {
+          "type": "object",
+          "description": "the nearest one",
+          "properties": {
+           "rule": {
+            "const": "nearest"
+           }
+          },
+          "required": [
+           "rule"
+          ],
+          "additionalProperties": false
+         },
+         {
+          "type": "object",
+          "description": "as declared: the order of the group is a preference",
+          "properties": {
+           "rule": {
+            "const": "first"
+           }
+          },
+          "required": [
+           "rule"
+          ],
+          "additionalProperties": false
+         },
+         {
+          "type": "object",
+          "description": "the one that was taken least often: spreads the work",
+          "properties": {
+           "rule": {
+            "const": "least_used"
+           }
+          },
+          "required": [
+           "rule"
+          ],
+          "additionalProperties": false
+         }
+        ]
+       }
+      }
+     ]
+    },
+    "bundle": {
+     "description": "one rule, or a rule per mover ('*' = all others); default: same_origin",
+     "anyOf": [
+      {
+       "anyOf": [
+        {
+         "enum": [
+          "same_origin",
+          "same_order",
+          "none"
+         ]
+        },
+        {
+         "type": "object",
+         "description": "everything that waits at the same place, as far as it fits",
+         "properties": {
+          "rule": {
+           "const": "same_origin"
+          }
+         },
+         "required": [
+          "rule"
+         ],
+         "additionalProperties": false
+        },
+        {
+         "type": "object",
+         "description": "same way and same order: a tray holds one order",
+         "properties": {
+          "rule": {
+           "const": "same_order"
+          }
+         },
+         "required": [
+          "rule"
+         ],
+         "additionalProperties": false
+        },
+        {
+         "type": "object",
+         "description": "nothing rides along",
+         "properties": {
+          "rule": {
+           "const": "none"
+          }
+         },
+         "required": [
+          "rule"
+         ],
+         "additionalProperties": false
+        }
+       ]
+      },
+      {
+       "type": "object",
+       "additionalProperties": {
+        "anyOf": [
+         {
+          "enum": [
+           "same_origin",
+           "same_order",
+           "none"
+          ]
+         },
+         {
+          "type": "object",
+          "description": "everything that waits at the same place, as far as it fits",
+          "properties": {
+           "rule": {
+            "const": "same_origin"
+           }
+          },
+          "required": [
+           "rule"
+          ],
+          "additionalProperties": false
+         },
+         {
+          "type": "object",
+          "description": "same way and same order: a tray holds one order",
+          "properties": {
+           "rule": {
+            "const": "same_order"
+           }
+          },
+          "required": [
+           "rule"
+          ],
+          "additionalProperties": false
+         },
+         {
+          "type": "object",
+          "description": "nothing rides along",
+          "properties": {
+           "rule": {
+            "const": "none"
+           }
+          },
+          "required": [
+           "rule"
+          ],
+          "additionalProperties": false
+         }
+        ]
+       }
+      }
+     ]
+    },
+    "depart": {
+     "description": "one rule, or a rule per mover ('*' = all others); default: at_once",
+     "anyOf": [
+      {
+       "anyOf": [
+        {
+         "enum": [
+          "at_once",
+          "min_load"
+         ]
+        },
+        {
+         "type": "object",
+         "description": "leave as soon as there is something to carry",
+         "properties": {
+          "rule": {
+           "const": "at_once"
+          }
+         },
+         "required": [
+          "rule"
+         ],
+         "additionalProperties": false
+        },
+        {
+         "type": "object",
+         "description": "leave with at least ``min`` of ``unit`` on board - or when the oldest move has waited ``patience``",
+         "properties": {
+          "rule": {
+           "const": "min_load"
+          },
+          "unit": {},
+          "min": {},
+          "patience": {}
+         },
+         "required": [
+          "rule"
+         ],
+         "additionalProperties": false
+        }
+       ]
+      },
+      {
+       "type": "object",
+       "additionalProperties": {
+        "anyOf": [
+         {
+          "enum": [
+           "at_once",
+           "min_load"
+          ]
+         },
+         {
+          "type": "object",
+          "description": "leave as soon as there is something to carry",
+          "properties": {
+           "rule": {
+            "const": "at_once"
+           }
+          },
+          "required": [
+           "rule"
+          ],
+          "additionalProperties": false
+         },
+         {
+          "type": "object",
+          "description": "leave with at least ``min`` of ``unit`` on board - or when the oldest move has waited ``patience``",
+          "properties": {
+           "rule": {
+            "const": "min_load"
+           },
+           "unit": {},
+           "min": {},
+           "patience": {}
+          },
+          "required": [
+           "rule"
+          ],
+          "additionalProperties": false
+         }
+        ]
+       }
+      }
+     ]
+    },
+    "stops": {
+     "description": "one rule, or a rule per mover ('*' = all others); default: nearest",
+     "anyOf": [
+      {
+       "anyOf": [
+        {
+         "enum": [
+          "nearest",
+          "closing_window"
+         ]
+        },
+        {
+         "type": "object",
+         "description": "the nearest pick-up first, then the nearest drop",
+         "properties": {
+          "rule": {
+           "const": "nearest"
+          }
+         },
+         "required": [
+          "rule"
+         ],
+         "additionalProperties": false
+        },
+        {
+         "type": "object",
+         "description": "pick up nearest first; deliver where a time window closes first, places without a window after them",
+         "properties": {
+          "rule": {
+           "const": "closing_window"
+          }
+         },
+         "required": [
+          "rule"
+         ],
+         "additionalProperties": false
+        }
+       ]
+      },
+      {
+       "type": "object",
+       "additionalProperties": {
+        "anyOf": [
+         {
+          "enum": [
+           "nearest",
+           "closing_window"
+          ]
+         },
+         {
+          "type": "object",
+          "description": "the nearest pick-up first, then the nearest drop",
+          "properties": {
+           "rule": {
+            "const": "nearest"
+           }
+          },
+          "required": [
+           "rule"
+          ],
+          "additionalProperties": false
+         },
+         {
+          "type": "object",
+          "description": "pick up nearest first; deliver where a time window closes first, places without a window after them",
+          "properties": {
+           "rule": {
+            "const": "closing_window"
+           }
+          },
+          "required": [
+           "rule"
+          ],
+          "additionalProperties": false
+         }
+        ]
+       }
+      }
+     ]
+    }
+   },
+   "additionalProperties": false,
+   "x-role": "decision"
+  },
+  "ext": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "paths": {
+     "type": "object",
+     "description": "paths: movers drive along aisles leg by leg; an aisle with a capacity is traffic",
+     "additionalProperties": false,
+     "properties": {
+      "edges": {
+       "description": "aisles [a, b] or [a, b, length], driven both ways"
+      },
+      "one_way": {
+       "description": "aisles [a, b] or [a, b, length], driven from a to b only"
+      },
+      "capacity": {
+       "description": "movers on one aisle at a time; 0 = any number (no traffic)"
+      },
+      "stretches": {
+       "description": "name -> aisles that are one single lane: one mover on all of them"
+      },
+      "reaction": {
+       "description": "'trip': the reaction time of the mover once per trip; 'leg': on every aisle"
+      },
+      "movers": {
+       "description": "the pools that drive on this network and only on it: they take no move that has no way here; default: every mover, and where there is no way they drive straight"
+      },
+      "networks": {
+       "description": "several networks, each with the keys above"
+      }
+     }
+    }
+   }
+  },
+  "handover": {
+   "type": "array",
+   "items": {
+    "type": "string"
+   }
+  },
+  "name": {
+   "type": "string"
+  },
+  "time_unit": {
+   "type": "string"
+  }
+ },
+ "required": [
+  "pools",
+  "options",
+  "places"
+ ],
+ "additionalProperties": false,
+ "$defs": {
+  "pools": {
+   "type": "object",
+   "description": "Anything countable that work holds for a while: machine, worker, vehicle, tool, buffer slots, a WIP limit, a cell.",
+   "properties": {
+    "id": {
+     "type": "string",
+     "description": "its name; rows claim it by this",
+     "x-role": "fact"
+    },
+    "capacity": {
+     "type": "integer",
+     "description": "units that can be held at the same time",
+     "x-role": "decision"
+    },
+    "at": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "description": "place of the pool; movable pools change it",
+     "x-role": "fact"
+    },
+    "speed": {
+     "type": "number",
+     "description": "> 0: movable, travels to the site of the work",
+     "x-role": "assumption"
+    },
+    "reaction": {
+     "type": "number",
+     "description": "fixed time added to every trip of a movable pool",
+     "x-role": "assumption"
+    },
+    "mode": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "description": "current setup",
+     "x-role": "fact"
+    },
+    "unit": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "description": "what a claim counts: None = 1, \"qty\" = pieces, else token.size[unit] x pieces",
+     "x-role": "fact"
+    },
+    "load": {
+     "type": [
+      "object",
+      "null"
+     ],
+     "description": "mover: load capacity per size key -> several tokens on one tour (extensions.tour)",
+     "x-role": "fact"
+    },
+    "conveyor": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "description": "\"accumulate\" | \"stop\": tokens leave in order (extensions.conveyor)",
+     "x-role": "fact"
+    },
+    "headway": {
+     "type": "number",
+     "description": "conveyor: pitch / speed = shortest time between two tokens",
+     "x-role": "assumption"
+    },
+    "departs": {
+     "type": "object",
+     "additionalProperties": false,
+     "properties": {
+      "every": {},
+      "offset": {}
+     },
+     "required": [
+      "every"
+     ],
+     "description": "mover with a load: (period[, offset]) - a tour starts only then (milk run)",
+     "x-role": "decision"
+    }
+   },
+   "required": [
+    "id"
+   ],
+   "additionalProperties": false
+  },
+  "options": {
+   "type": "object",
+   "description": "One row of the eligibility table: one way to perform ``op``.",
+   "properties": {
+    "op": {
+     "type": "string",
+     "description": "the op this row performs; \"move\", \"move:<type>\", \"move@<region>\" rows carry tokens",
+     "x-role": "fact"
+    },
+    "claims": {
+     "type": "array",
+     "description": "((primary pool,), (helper | alternative helper, ...), ...): one pool of every group",
+     "x-role": "fact"
+    },
+    "duration": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "$ref": "#/$defs/time"
+      }
+     ],
+     "description": "of the op; of a move row: the handling time on top of the trip",
+     "x-role": "assumption"
+    },
+    "mode": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "description": "mode the primary pool must be in",
+     "x-role": "fact"
+    },
+    "site": {
+     "type": "string",
+     "description": "\"primary\" | \"token\" | a place id",
+     "x-role": "fact"
+    },
+    "units": {
+     "type": "integer",
+     "description": "units of the primary pool (a maintenance takes all of them)",
+     "x-role": "fact"
+    },
+    "consumes": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+       "type": {},
+       "n": {},
+       "per": {}
+      },
+      "required": [
+       "type"
+      ]
+     },
+     "description": "((token type, n[, \"token\" | \"piece\" | \"each\"]), ...) -> become children. \"token\": n whole tokens (a kit, a tray);  \"piece\": n pieces, a rest stays in stock;  \"each\": n pieces per piece of the consuming token",
+     "x-role": "fact"
+    },
+    "produces": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+       "type": {},
+       "factor": {},
+       "route": {}
+      },
+      "required": [
+       "type"
+      ]
+     },
+     "description": "((token type, qty factor, route), ...) -> new tokens",
+     "x-role": "fact"
+    },
+    "split": {
+     "type": "boolean",
+     "description": "children continue on their own routes",
+     "x-role": "fact"
+    },
+    "phases": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+       "activity": {},
+       "claims": {},
+       "duration": {
+        "anyOf": [
+         {
+          "type": "number"
+         },
+         {
+          "$ref": "#/$defs/time"
+         }
+        ]
+       }
+      },
+      "required": [
+       "activity",
+       "duration"
+      ]
+     },
+     "description": "chain of phases on the same primary pool, each with its own helpers: ((activity, claim groups, duration), ...).  Default: one \"process\" phase. With phases, the helper groups in ``claims[1:]`` are held for the whole op (a fixture that stays mounted while the worker comes and goes).",
+     "x-role": "assumption"
+    },
+    "acquire": {
+     "type": "array",
+     "description": "pools the token keeps after this op (WIP limit, cell)",
+     "x-role": "fact"
+    },
+    "release": {
+     "type": "array",
+     "description": "kept pools given back after this op",
+     "x-role": "fact"
+    },
+    "expand": {
+     "type": "array",
+     "description": "ops inserted into the route after this op (sub-route of a cell)",
+     "x-role": "fact"
+    },
+    "then": {
+     "description": "(rng, token) -> ops inserted next (rework loop)",
+     "x-role": "fact"
+    },
+    "branch": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+       "share": {},
+       "then": {}
+      },
+      "required": [
+       "share"
+      ]
+     },
+     "description": "the same as data: ((probability, ops inserted next), ...)",
+     "x-role": "assumption"
+    },
+    "scrap": {
+     "type": "number",
+     "description": "share of the pieces that is lost in this op",
+     "x-role": "assumption"
+    },
+    "transfer": {
+     "type": "integer",
+     "description": "pieces per transfer lot: finished parts leave while the rest is still worked",
+     "x-role": "decision"
+    },
+    "takt": {
+     "type": "number",
+     "description": "> 0: the phases are stations of a paced line (extensions.takt)",
+     "x-role": "assumption"
+    },
+    "batch": {
+     "type": "object",
+     "additionalProperties": false,
+     "properties": {
+      "min": {},
+      "max": {},
+      "by": {},
+      "patience": {}
+     },
+     "required": [
+      "min",
+      "max"
+     ],
+     "description": "(min, max[, \"order\" | \"\"[, patience]]): tokens that wait for this row are worked together, at least ``min`` (unless one has waited ``patience``) and at most ``max`` of them, optionally only of one order (extensions.batch)",
+     "x-role": "decision"
+    },
+    "pull": {
+     "type": "boolean",
+     "description": "the token waits where it is and is fetched when the primary takes it. If every row of an op pulls, the op binds late: it waits at all of them.",
+     "x-role": "decision"
+    },
+    "atomic": {
+     "type": "boolean",
+     "description": "must not be interrupted: starts only if it fits before the next shift end",
+     "x-role": "fact"
+    }
+   },
+   "required": [
+    "op"
+   ],
+   "additionalProperties": false
+  },
+  "products": {
+   "type": "object",
+   "description": "A token type: what one token of it needs.",
+   "properties": {
+    "type": {
+     "type": "string",
+     "description": "its name; tokens of it are of this type",
+     "x-role": "fact"
+    },
+    "route": {
+     "type": "array",
+     "description": "ops in order ...",
+     "x-role": "fact"
+    },
+    "graph": {
+     "type": [
+      "object",
+      "null"
+     ],
+     "description": "... or a precedence graph: node -> predecessors",
+     "x-role": "fact"
+    },
+    "width": {
+     "type": "integer",
+     "description": "ops of the graph that may run on one token at the same time",
+     "x-role": "fact"
+    },
+    "at": {
+     "type": "string",
+     "description": "where a new token appears",
+     "x-role": "fact"
+    },
+    "qty": {
+     "type": "integer",
+     "description": "identical pieces one token stands for (a lot is one token)",
+     "x-role": "decision"
+    },
+    "size": {
+     "type": [
+      "object",
+      "null"
+     ],
+     "description": "per piece, what pools with a unit count: {\"area\": 15.0, \"pallets\": 1}",
+     "x-role": "fact"
+    },
+    "priority": {
+     "type": "number",
+     "description": "higher goes first where the sequence rule looks at it",
+     "x-role": "decision"
+    }
+   },
+   "required": [
+    "type"
+   ],
+   "additionalProperties": false
+  },
+  "sources": {
+   "type": "object",
+   "description": "Tokens of a product, one inter-arrival time apart.",
+   "properties": {
+    "product": {
+     "type": "string",
+     "description": "the product whose tokens arrive",
+     "x-role": "fact"
+    },
+    "every": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "$ref": "#/$defs/time"
+      }
+     ],
+     "description": "time between two arrivals",
+     "x-role": "assumption"
+    },
+    "at": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "description": "instead of product.at",
+     "x-role": "fact"
+    },
+    "limit": {
+     "type": "integer",
+     "description": "CONWIP: an arrival is skipped while this many tokens are open",
+     "x-role": "decision"
+    }
+   },
+   "required": [
+    "product",
+    "every"
+   ],
+   "additionalProperties": false
+  },
+  "orders": {
+   "type": "object",
+   "description": "One planned token.",
+   "properties": {
+    "id": {
+     "type": "string",
+     "description": "id of the token",
+     "x-role": "fact"
+    },
+    "product": {
+     "type": "string",
+     "description": "what is ordered",
+     "x-role": "fact"
+    },
+    "release": {
+     "type": "number",
+     "description": "when the token enters the system",
+     "x-role": "decision"
+    },
+    "qty": {
+     "type": [
+      "integer",
+      "null"
+     ],
+     "description": "pieces, instead of product.qty",
+     "x-role": "decision"
+    },
+    "order": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "description": "customer order it belongs to (material of the same order first)",
+     "x-role": "fact"
+    },
+    "priority": {
+     "type": "number",
+     "description": "instead of product.priority",
+     "x-role": "decision"
+    },
+    "due": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "description": "due date: for rules and the on-time share",
+     "x-role": "decision"
+    },
+    "window": {
+     "type": "object",
+     "additionalProperties": false,
+     "properties": {
+      "from": {},
+      "to": {}
+     },
+     "required": [
+      "from",
+      "to"
+     ],
+     "description": "delivery window of a tour",
+     "x-role": "decision"
+    },
+    "at": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "description": "where it appears, instead of product.at",
+     "x-role": "fact"
+    }
+   },
+   "required": [
+    "id",
+    "product"
+   ],
+   "additionalProperties": false
+  },
+  "stock": {
+   "type": "object",
+   "description": "Tokens that lie in stock at the start.",
+   "properties": {
+    "product": {
+     "type": "string",
+     "description": "what lies there",
+     "x-role": "fact"
+    },
+    "qty": {
+     "type": "integer",
+     "description": "pieces per token",
+     "x-role": "decision"
+    },
+    "tokens": {
+     "type": "integer",
+     "description": "how many tokens",
+     "x-role": "decision"
+    },
+    "at": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "description": "where, instead of product.at",
+     "x-role": "fact"
+    }
+   },
+   "required": [
+    "product"
+   ],
+   "additionalProperties": false
+  },
+  "reorders": {
+   "type": "object",
+   "description": "Reorder(product: 'str', point: 'float', qty: 'int')",
+   "properties": {
+    "product": {
+     "type": "string",
+     "description": "the material",
+     "x-role": "fact"
+    },
+    "point": {
+     "type": "number",
+     "description": "stock plus open orders at or below this: order",
+     "x-role": "decision"
+    },
+    "qty": {
+     "type": "integer",
+     "description": "pieces per order",
+     "x-role": "decision"
+    }
+   },
+   "required": [
+    "product",
+    "point",
+    "qty"
+   ],
+   "additionalProperties": false
+  },
+  "calendars": {
+   "type": "object",
+   "description": "Calendar(pools: 'tuple', on: 'tuple', period: 'float' = 1440.0, reason: 'str' = 'off_shift', units: 'int' = 0)",
+   "properties": {
+    "pools": {
+     "type": "array",
+     "description": "the pools that work by this calendar",
+     "x-role": "fact"
+    },
+    "on": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+       "from": {},
+       "to": {}
+      },
+      "required": [
+       "from",
+       "to"
+      ]
+     },
+     "description": "((start, end), ...) within one period",
+     "x-role": "decision"
+    },
+    "period": {
+     "type": "number",
+     "description": "after this time the windows repeat",
+     "x-role": "fact"
+    },
+    "reason": {
+     "type": "string",
+     "description": "what the log calls the time outside the windows",
+     "x-role": "fact"
+    },
+    "units": {
+     "type": "integer",
+     "description": "only that many units leave",
+     "x-role": "decision"
+    }
+   },
+   "required": [
+    "pools",
+    "on"
+   ],
+   "additionalProperties": false
+  },
+  "failures": {
+   "type": "object",
+   "description": "Failure(pool: 'str', ttf: 'Time', ttr: 'Time', reason: 'str' = 'breakdown', units: 'int' = 0, cold: 'bool' = False)",
+   "properties": {
+    "pool": {
+     "type": "string",
+     "description": "the pool that fails",
+     "x-role": "fact"
+    },
+    "ttf": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "$ref": "#/$defs/time"
+      }
+     ],
+     "description": "time to failure, counted while it is not down for this reason",
+     "x-role": "assumption"
+    },
+    "ttr": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "$ref": "#/$defs/time"
+      }
+     ],
+     "description": "time to repair",
+     "x-role": "assumption"
+    },
+    "reason": {
+     "type": "string",
+     "description": "what the log calls it",
+     "x-role": "fact"
+    },
+    "units": {
+     "type": "integer",
+     "description": "only that many units fail; 0: the whole pool",
+     "x-role": "assumption"
+    },
+    "cold": {
+     "type": "boolean",
+     "description": "the pool has lost its setup afterwards",
+     "x-role": "fact"
+    }
+   },
+   "required": [
+    "pool",
+    "ttf",
+    "ttr"
+   ],
+   "additionalProperties": false
+  },
+  "services": {
+   "type": "object",
+   "description": "A service token (maintenance, charging) each time the pool has worked ``pieces`` pieces or ``minutes`` minutes.",
+   "properties": {
+    "pool": {
+     "type": "string",
+     "description": "the pool whose use is counted",
+     "x-role": "fact"
+    },
+    "route": {
+     "type": "array",
+     "description": "the ops of the service token",
+     "x-role": "fact"
+    },
+    "pieces": {
+     "type": "number",
+     "description": "due after that many pieces",
+     "x-role": "decision"
+    },
+    "minutes": {
+     "type": "number",
+     "description": "due after that many minutes of work",
+     "x-role": "decision"
+    },
+    "priority": {
+     "type": "number",
+     "description": "of the service token",
+     "x-role": "decision"
+    },
+    "type": {
+     "type": "string",
+     "description": "token type of the service",
+     "x-role": "fact"
+    }
+   },
+   "required": [
+    "pool",
+    "route"
+   ],
+   "additionalProperties": false
+  },
+  "time": {
+   "type": "object",
+   "description": "``mean`` per run plus ``piece`` per piece of the token.",
+   "properties": {
+    "mean": {
+     "type": "number",
+     "description": "per run, whatever the quantity",
+     "x-role": "assumption"
+    },
+    "piece": {
+     "type": "number",
+     "description": "per piece (per cycle when ``batch`` pieces are made at once)",
+     "x-role": "assumption"
+    },
+    "dist": {
+     "type": "string",
+     "description": "one of DISTRIBUTIONS",
+     "x-role": "assumption",
+     "enum": [
+      "const",
+      "normal",
+      "lognormal",
+      "exponential",
+      "uniform",
+      "triangular",
+      "empirical"
+     ]
+    },
+    "sd": {
+     "type": "number",
+     "description": "spread of the whole duration (uniform / triangular: half width)",
+     "x-role": "assumption"
+    },
+    "cv": {
+     "type": "number",
+     "description": "spread relative to the expected value, used when sd is 0",
+     "x-role": "assumption"
+    },
+    "samples": {
+     "type": "array",
+     "description": "empirical: observed durations, drawn at random",
+     "x-role": "assumption"
+    },
+    "batch": {
+     "type": "integer",
+     "description": "pieces per cycle (cavities of a mould)",
+     "x-role": "fact"
+    }
+   },
+   "additionalProperties": false
+  },
+  "setup": {
+   "type": "object",
+   "description": "Changeover of a pool between two modes.",
+   "properties": {
+    "duration": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "$ref": "#/$defs/time"
+      }
+     ],
+     "description": "of the changeover",
+     "x-role": "assumption"
+    },
+    "claims": {
+     "type": "array",
+     "description": "e.g. ((\"setter\",),) -- held for the setup only",
+     "x-role": "fact"
+    },
+    "pool": {
+     "type": "string"
+    },
+    "from": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "to": {
+     "type": [
+      "string",
+      "null"
+     ]
+    }
+   },
+   "required": [
+    "duration"
+   ],
+   "additionalProperties": false
+  }
+ }
+}

@@ -1,0 +1,87 @@
+A  job shop
+  finished {'product1': 227, 'product2': 105}
+  mined eligibility rows == declared rows: True
+    p1   on machine   n= 239 mean=1.00
+    p1   on machine2  n= 194 mean=0.99
+    p2   on machine   n= 189 mean=1.99
+    p2   on machine2  n= 186 mean=2.02
+
+B  injection hall: 6 orders, 20 900 pieces, 6 order tokens
+       0.0 ->     45.0  setup    mould:A100      BA76300         @hall      M21+setter           qty=2000   
+       0.0 ->     45.0  setup    mould:B300      BA76301         @hall      M22+setter           qty=600    
+      45.0 ->     90.0  setup    mould:C400      BA76303         @hall      M23+setter           qty=12000  
+      45.0 ->    200.0  process  mould:B300      BA76301         @hall      M22+WZ2              qty=600    interrupted
+      45.0 ->    270.0  process  mould:A100      BA76300         @hall      M21+WZ1              qty=2000   
+      90.0 ->   1215.0  process  mould:C400      BA76303         @hall      M23+WZ3              qty=12000  
+     200.0 ->    290.0  down     breakdown                       @hall      M22                  qty=0      breakdown
+     270.0 ->    720.0  process  mould:A200      BA76302         @hall      M21+WZ1              qty=4000   
+     290.0 ->   1010.0  process  mould:B300      BA76301         @hall      M22+WZ2              qty=600    
+     480.0 ->   1440.0  down     off_shift                       @hall      setter               qty=0      off_shift
+     720.0 ->    840.0  process  maintain:WZ1    PM_WZ1_1        @hall      WZ1+toolmaker        qty=1      
+    1440.0 ->   1485.0  setup    mould:A100      BA76304         @hall      M22+setter           qty=1000   
+    1440.0 ->   1485.0  setup    mould:B300      BA76305         @hall      M23+setter           qty=300    
+    1485.0 ->   1614.2  process  mould:A100      BA76304         @hall      M22+WZ1              qty=1000   
+    1485.0 ->   1885.0  process  mould:B300      BA76305         @hall      M23+WZ2              qty=300    
+  kernel events 18; family parts in stock: 750 x A150
+  M22: process 53%  idle 37%  setup 5%  down:breakdown 5%
+  mined rows: A100@M21 3.8h, A100@M22 2.2h, A200@M21 7.5h, B300@M22 14.6h, B300@M23 6.7h, C400@M23 18.8h
+
+C  tray line: 12 orders x 34 pieces, order-pure trays
+  finished trays 12 at t=316, tray moves 72 (piece-wise 2448), kernel events 226
+  every tray married the optics tray of its own order: True
+  tray places used at most: in:glue 2/2, in:align1 1/1, in:align2 1/1, in:final 1/2, in:optics 2/2
+  align1: auto 58%  idle 29%  manual 13%  travel 0%
+  w1:     process 75%  idle 11%  manual 11%  travel 2%  move 1%
+
+D  container build: 4 new containers + 1 in work, one 8 h shift, late roof for K2
+  finished containers 5 after 15.3 days; each stayed on one bay for the whole build: True
+  work logged outside the shift: 0 intervals; interrupted over night: {'floor': 3, 'walls': 5, 'roof': 3, 'wiring': 8, 'assemble': 4}
+  paint interrupted: 0 (atomic)
+  bay1: 84 h of work on it in 15.3 days
+  bay2: 12 h of work on it in 15.3 days
+  container K2 (waits on its bay for the late roof):
+    6004.0 ->   6016.2  move     move:container  container_K2    @bay1      crane                qty=1      
+    6016.2 ->   6016.2  process  take_bay        container_K2    @bay1                           qty=1      
+    8658.4 ->   8658.4  process  kit             container_K2    @bay1                           qty=1      
+    8670.6 ->   9120.0  process  assemble        container_K2    @bay1      fitter1+crane        qty=1      interrupted
+   10080.0 ->  10170.6  process  assemble        container_K2    @bay1      fitter1+crane        qty=1      
+   10170.6 ->  10560.0  process  wiring          container_K2    @bay1      electrician          qty=1      interrupted
+   11520.0 ->  11850.6  process  wiring          container_K2    @bay1      electrician          qty=1      
+   11850.6 ->  11861.9  move     move:container  container_K2    @booth     crane                qty=1      
+   11861.9 ->  11861.9  process  to_booth        container_K2    @booth                          qty=1      
+   12960.0 ->  13350.0  process  paint           container_K2    @booth     painter              qty=1      
+   13410.2 ->  13421.2  move     move:container  container_K2    @yard      crane                qty=1      
+   13421.2 ->  13421.2  process  ship            container_K2    @yard                           qty=1      
+  mined routes: {'container': {('wiring', 'to_booth', 'paint', 'ship'): 1, ('take_bay', 'kit', 'assemble', 'wiring', 'to_booth', 'paint', 'ship'): 4}}
+
+E  electronics: 110 panels in 3 lots on a conveyor line
+  finished panels 110, boards in store 880, t=243 min, kernel events 2122
+  WIP limit 10: at most 10 panels released at once; conveyor places at most c1 2/2, c2 1/2, c3 1/2, c4 1/2
+  printer   idle 56%  process 23%  blocked 11%  setup 10%  travel 0%
+  pnp       process 59%  setup 25%  idle 15%  down:breakdown 1%  travel 0%
+  oven      idle 55%  process 45%
+  repair_op idle 69%  down:off_shift 25%  process 6%
+  mined flow: aoi>repair 3, repair>aoi 3, aoi>depanel 110 (rework rate 2.7%)
+  pnp changeovers: 3, 60 min in total (first 20, X>Y 25, Y>X 15)
+
+F  automotive: 60 bodies, colour batches in paint, body store, paced trim line
+  line takes bodies as they come : 60 cars built, 13 colour changes, sequence breaks at the line 9, store peak 4/25
+  line takes bodies in sequence  : 60 cars built, 13 colour changes, sequence breaks at the line 1, store peak 8/25
+  line stops 7 (8 min); station work logged during a stop: 0; station intervals cut by a stop: 20
+  every car got the seat set of its own order: True
+  line:  idle 35%  st3 15%  st4 15%  st1 15%  st2 15%  down:andon 4%   (4 positions)
+  crew3: st3 61%  idle 39%
+
+G  cells: robot + machines + WIP limit as a system, one worker for both cells
+  finished parts 80, per cell {'cellA': 51, 'cellB': 29}; WIP in cell at most A 3/3, B 2/2
+  a1      process 71%  measure 9%  idle 7%  unload 5%  load 5%  travel 3%  waiting 0%
+  b1      process 73%  measure 9%  unload 5%  load 5%  travel 4%  idle 2%  waiting 1%
+  robotA  idle 81%  unload 10%  load 10%
+  worker  idle 68%  measure 25%  travel 7%
+  mined routes: {'part': {('machining', 'cellA/cnc', 'cellA/exit', 'ship'): 51, ('machining', 'cellB/cnc', 'cellB/exit', 'ship'): 29}}
+
+R  follow a plan (tray line): the log of one run is the plan of the next
+  replay reproduces the run exactly: True (238 intervals, makespan 316.0)
+  replay with 90 min breakdown of final assembly: same order on every station: True, makespan 316.0 -> 419.7
+  strict replay with 20 % shorter process times: jobs started before their planned start: 0, makespan 312.2
+  (free run with the shorter times: makespan 254.6)

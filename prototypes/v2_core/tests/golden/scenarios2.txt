@@ -1,0 +1,55 @@
+
+T  time models: one model, deterministic or stochastic
+  deterministic: 396 jobs, lead time 15.4 min (same result for every seed: True)
+  stochastic, 20 seeds: 390 jobs, lead time mean 33.1 min, range 20.3 to 66.1
+  the difference is waiting caused by variability and breakdowns; the model data is the same
+
+Q  quantities: transfer lots, scrap, rest quantities, floor area
+  as one lot: wash starts at 222 min, order finished at 279 min
+  transfer lots of 100: wash starts at 86 min (the mill is still working), finished at 242 min
+  parts stored: [(107, 'L1/0', 99), (152, 'L1/1', 95), (197, 'L1/2', 97), (242, 'L1', 97)]
+  400 started = 388 good + 12 scrap; labels left in stock [112] of 2 x 250
+  floor area used at most 4.66 of 6 m2
+
+B  binding: resource chosen at release (early) or by the first free machine (late)
+  early: mean flow time  13.0 min, share on the fast machine 65%
+  late : mean flow time  12.6 min, share on the fast machine 65%
+
+V  availability and resource states
+  three presses, all fail together   : 1163 parts, down 42%, working 58%
+  three presses, one unit fails at a time: 1536 parts, down 17%, working 77%
+  10 h job over the shift change, without handover: done at 32.7 h  [('op_early', 400, 840, 'interrupted'), ('op_early', 1800, 1960, '')]
+  10 h job over the shift change, with handover: done at 16.7 h  [('op_early', 400, 840, 'interrupted'), ('op_late', 840, 1000, '')]
+  crew of 3, only 1 at night: checks per hour by day 5.9, at night 2.2; in use at most 3
+  AGV with charging: move 41%  travel 34%  charging 17%  idle 8%; charges 10
+  extruder: 4 breakdowns, 5 start-ups (1 at the beginning + 1 after each breakdown); process 77%  idle 13%  setup 6%  down:breakdown 4%
+  grinding head down 42% of the time: drilled 245, ground 244
+
+L  paced line with robots, conveyor with pitch and speed
+  finishing 0.90 min, conveyor 'accumulate': 240 bodies in 256 min (56.2 per hour, ideal 60); shortest entry gap 1.00 min
+    line stops: st3 weld: 13 x, 9 min; conveyor holds at most 2/8
+  finishing 1.08 min, conveyor 'accumulate': 240 bodies in 266 min (54.2 per hour, ideal 60); shortest entry gap 1.00 min
+    line stops: blocked: 23 x, 5 min, st3 weld: 7 x, 4 min; conveyor holds at most 8/8
+  finishing 1.08 min, conveyor 'stop': 240 bodies in 266 min (54.2 per hour, ideal 60); shortest entry gap 1.00 min
+    line stops: blocked: 23 x, 5 min, st3 weld: 7 x, 4 min; conveyor holds at most 8/8
+    bodies leave the conveyor in the order they entered the line: True
+
+M  multi-level assembly with a precedence graph
+  24 sensors in 165 min; assembly orders seen: 8
+    10 x base > mount_optics > mount_pcb > adjust > wire > seal > test > pack > ship
+     5 x base > mount_pcb > mount_optics > adjust > wire > seal > test > pack > ship
+     4 x base > mount_optics > mount_pcb > wire > adjust > seal > test > pack > ship
+  precedence graph mined from the log: 8 of 9 nodes as modelled; stricter than the model at {'wire': ['mount_optics']} (an order that was allowed but never chosen)
+  reworks inserted into the graph: 5; boards scrapped at the test: 1; cable reorders: 3; lens rest in stock: 6
+  supermarket holds at most 35 kanban places; where sensors were adjusted: {'bench': 19, 'asm2': 5}
+  three containers, trades in the precedence graph, at most 1 at a time per container: 20.4 h
+  three containers, trades in the precedence graph, at most 2 at a time per container: 17.0 h
+
+X  logistics: tours with load capacity, reorder point, a plant in detail
+  one order per trip           : 6.5 days, lead time mean 3.0 d; trucks 198 h loaded + 163 h empty
+  tours, leave at once         : 5.9 days, lead time mean 2.6 d; trucks 186 h loaded + 145 h empty; 3 of 33 tours carry several loads, fullest 32 pallets
+  tours, wait for 24 pallets   : 5.8 days, lead time mean 2.6 d; trucks 176 h loaded + 128 h empty; 5 of 31 tours carry several loads, fullest 32 pallets
+  raw material lots ordered at the reorder point: ['rawA_1', 'rawA_2', 'rawA_3', 'rawA_4', 'rawB_1', 'rawB_2', 'rawB_3', 'rawB_4']; left in stock A 31, B 31
+  plant A as detail model: 6.9 days, lead time mean 2.6 d; work inside the plant {'a.mould1': 6, 'a.asm': 8, 'a.mould2': 2}, orders in the plant at most 2/3
+    forklift idle 66%  down:off_shift 33%  move 1%  travel 0%
+    mined route of P1: {('make:P1', 'crossdock', 'deliver:N'): 2, ('make:P1', 'A/mould', 'A/asm', 'A/exit', 'crossdock', 'deliver:S'): 3, ('make:P1', 'A/mould', 'A/asm', 'A/exit', 'crossdock', 'deliver:N'): 5, ('make:P1', 'crossdock', 'deliver:S'): 1}

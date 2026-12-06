@@ -1,0 +1,99 @@
+"""The decisions of a production system.
+
+The kernel asks, the policy answers.  Replace it to plug in a dispatching
+rule, an agent, or a plan that is followed (``Replay``).
+"""
+
+from __future__ import annotations
+
+from collections import defaultdict, deque
+from typing import Optional
+
+from .runtime import EPS, Demand
+from .tables import Option, Pool, Token
+
+
+class Policy:
+    def route(self, token: Token, options: list, sim) -> Option:
+        """Which of several rows does the next op (default: least work in front)."""
+        return min(options, key=lambda o: sim.load(o))
+
+    def sequence(self, pool: Pool, demands: list, sim) -> list:
+        """Order in which a pool is offered its waiting demands (default: priority, then FIFO)."""
+        if any(d.token.priority for d in demands):
+            return sorted(demands, key=lambda d: -d.token.priority)  # stable: FIFO within a priority
+        return demands
+
+    def started(self, pool: Optional[Pool], d: Demand, sim) -> None:
+        pass
+
+    def movers(self, token: Token, pools: list, sim) -> list:
+        """Order in which free movers are offered a move (default: as declared)."""
+        return pools
+
+    def helper(self, free: list, site: str, token: Optional[Token], sim) -> Pool:
+        """Which of several free pools of a claim group is taken: which worker,
+        which tool, which buffer place (default: the nearest)."""
+        return min(free, key=lambda p: sim.dist(p.at, site) if p.at else 0.0)
+
+    def rule(self, family: str, key=None):
+        """The rule of a family an extension asks for ("bundle" of a mover, ...);
+        None: the extension takes its default.  ``Rules`` answers from data."""
+        return None
+
+
+class Replay(Policy):
+    """Follow a plan.  A plan has the format of the log: which token does
+    which op where with which pools, and when.  Routing takes the planned
+    pool; each pool takes its work in the planned order and (``strict``)
+    not before the planned start."""
+
+    SKIP = {"release", "travel", "setup", "down", "waiting", "blocked", "consume", "scrap"}
+
+    def __init__(self, plan: list[tuple], strict: bool = False):
+        self.strict = strict
+        self.assign: dict[str, deque] = defaultdict(deque)  # token -> (op, primary, site)
+        self.order: dict[str, deque] = defaultdict(deque)  # primary -> (t0, token, op, site)
+        self.wake: dict[str, float] = {}
+        last: dict[str, tuple] = {}
+        for t0, _t1, act, op, site, token, _typ, _order, pools, _qty, _info in sorted(plan, key=lambda r: r[:2]):
+            if act in self.SKIP or not token:
+                continue
+            key = (op, site, pools[:1])
+            if last.get(token) == key:  # later phase or resumed part of the same demand
+                continue
+            last[token] = key
+            if act != "move":
+                self.assign[token].append((op, pools[0] if pools else None, site))
+            if pools:
+                self.order[pools[0]].append((t0, token, op, site))
+
+    def route(self, token, options, sim):
+        plan = self.assign.get(token.id)
+        while plan:
+            op, primary, site = plan.popleft()
+            for o in options:
+                if o.op == op and (o.claims[0][0] == primary if o.claims else o.site == site):
+                    return o
+        return super().route(token, options, sim)
+
+    def sequence(self, pool, demands, sim):
+        plan = self.order.get(pool.id)
+        if not plan:
+            return super().sequence(pool, demands, sim)
+        t0, token, op, site = plan[0]
+        for d in demands:
+            o = d.alts[pool.id] if d.alts else d.opt
+            if d.token.id == token and o.op == op and (d.target or d.site) == site:
+                if self.strict and sim.t < t0 - EPS:
+                    if self.wake.get(pool.id) != t0:
+                        self.wake[pool.id] = t0
+                        sim.after(t0 - sim.t, sim.dispatch, pool)
+                    return []
+                return [d]
+        return []  # the next planned job is not here yet: wait, do not overtake
+
+    def started(self, pool, d, sim):
+        plan = self.order.get(pool.id) if pool is not None else None
+        if plan:
+            plan.popleft()
