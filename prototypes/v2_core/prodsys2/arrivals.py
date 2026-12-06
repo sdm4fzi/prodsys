@@ -26,6 +26,8 @@ class Arrivals:
         if not sizes or len(sizes) < 2:
             self.admit(token)
             return
+        if abs(sum(sizes) - token.qty) > 1e-9:
+            raise ValueError(f"the lot rule of {token.type!r} makes {sum(sizes):g} pieces of {token.id}, which has {token.qty:g}")
         self.open += len(sizes) - 1  # the order runs through the plant in several lots
         for k, qty in enumerate(sizes):
             self.admit(token.lot(f"{token.id}.{k + 1}", qty))
@@ -65,6 +67,12 @@ class Arrivals:
             token.slot = self.pools[self.slots[token.at]]
             token.slot_n = self.need(token.slot, token)
             self.seize(token.slot, token.slot_n)
+
+    def store(self, token: Token) -> None:
+        """Initial state: a finished token that lies in stock when the run begins."""
+        self.place(token)
+        self.stock[token.type].append(token)
+        self.opening[token.type] += token.qty
 
     def source(self, interarrival: Time, make: Callable[[int], Token]) -> None:
         """Release ``make(k)`` again and again, ``interarrival`` apart."""

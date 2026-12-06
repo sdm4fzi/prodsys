@@ -316,7 +316,7 @@ Richtig und beizubehalten: Modell als Tabellen; alles Belegbare ist ein Pool (da
 | N14 | Viele Läufe parallel, Ergebnis mit Streuung | ein Lauf je Aufruf | Experimente: Modell, Zustand, Änderungen, Seeds; Läufe in mehreren Prozessen; Kennzahl mit Vertrauensbereich; getrennte Zufallsströme | ○ |
 | N15 | Log skaliert | Liste im Speicher | Ablage in Spaltenform, wahlweise fortlaufend geschrieben; Detailgrad wählbar | ○ |
 | N16 | Leistung ist getestet | Einzelmessungen | feste Lastfälle mit Schranke als Test (Ereignisse je Sekunde, großes Modell, lange Schlange) | ◐ `tests/test_scale.py`: Aufstauen, Ablaufen, zwei Maschinen mit einem Werker und gemischte Arbeiten mit Schranke in Versuchen je Token und in Zeit. Ereignisse je Sekunde und großes Modell fehlen |
-| N17 | Invarianten des Logs | einzelne Tests | Prüfer für jedes Log: kein Pool über Kapazität, kein Token an zwei Orten, Mengen bleiben erhalten. Läuft in jedem Test mit | ◐ `audit.py` läuft in jedem Test auf jeder gebauten Simulation: Intervalle, Pool über Kapazität, Token an zwei Orten, Pool-Zustand. Mengenerhaltung fehlt |
+| N17 | Invarianten des Logs | einzelne Tests | Prüfer für jedes Log: kein Pool über Kapazität, kein Token an zwei Orten, Mengen bleiben erhalten. Läuft in jedem Test mit | ✓ `audit.py` läuft in jedem Test auf jeder gebauten Simulation: Intervalle, Pool über Kapazität, Token an zwei Orten, Pool-Zustand, Mengenbilanz je Token-Typ (Abschnitt 10) |
 | N18 | Grobplanung auf denselben Tabellen | nein | Zeitscheiben statt Ereignisse; Zuordnung zwischen grober und feiner Ebene, damit ein Grobplan den Feinplan begrenzt | ○ |
 | N19 | Formate sind der Vertrag | `prodsys2/1` für das Modell | Versionen und Umstellungsregel für Modell, Zustand, Plan, Log und Ziel. Der Kern ist offen, Planung kann außerhalb liegen | ◐ `prodsys2/1` für das Modell, `prodsys2.state/1` für den Zustand, JSON Schema erzeugt; keine Umstellungsregel |
 | N20 | Herkunft je Wert | Annahmen in den Stufen | Stammdaten, gemessen oder angenommen, mit Zeitpunkt und Sicherheit | ◐ |
@@ -761,7 +761,7 @@ Ein neuer Anwendungsfall ist damit entweder eine Zeile, eine Regel oder eine Dat
 
 ## 10. Stand nach der vierten Runde (06.12.2026)
 
-Drei Punkte aus N: Entscheidungen (N4), Ziel (N5), Rechenzeit der langen Schlange (N13). Der Stand ist im Zweig `claude/simulation-backend-simplify-9f26b8` committet.
+Vier Punkte aus N: Entscheidungen (N4), Ziel (N5), Rechenzeit der langen Schlange (N13), Mengenerhaltung (N17). Der Stand ist im Zweig `claude/simulation-backend-simplify-9f26b8` committet.
 
 ### Entscheidungen als Liste (N4)
 
@@ -804,6 +804,42 @@ Was weiter einzeln gefragt wird: Aufträge, die mehr sind als ihre Option (spät
 
 Zwei Dinge gehören dazu. Eine Erweiterung, die auf Ankünfte wartet (Batch, Tour), antwortet `WAIT`; dann gilt die Schlange nicht als ausprobiert. Eine Policy, deren `sequence` Aufträge zurückhält (Plan, Linie in Perlenkette), sagt `holds_back`; eine eigene `sequence` gilt ohne Angabe als zurückhaltend, und der Kern lehnt eine ab, die „ordnet nur“ sagt und Aufträge weglässt.
 
+### Mengenerhaltung (N17)
+
+Kein Stück geht verloren, keines kommt aus dem Nichts. Der Prüfer rechnet für jeden Token-Typ:
+
+    Anfangsbestand + freigegeben + entstanden − verbraucht − Ausschuss = was das Werk hält
+
+„Was das Werk hält“ sind die Stücke in Arbeit und im Lager, die in keinem anderen Token stecken. Die linke Seite kommt aus dem Log, die rechte aus dem Zustand; weichen sie ab, ist das ein Befund. `balance(log, opening)` gibt dieselbe Rechnung als Tabelle aus.
+
+Damit das Log allein reicht, sagt jetzt jede Zeile, die Stücke bringt oder nimmt, wie viele:
+
+| Zeile | Bedeutung | Stand |
+|---|---|---|
+| `release` | ein Token kommt ins Werk | gab es |
+| `consume` | Material wird Teil eines Tokens | gab es |
+| `scrap` | Stücke gehen in einem Arbeitsgang verloren | gab es |
+| `produce` | ein Token entsteht in einem Arbeitsgang (Nebenprodukt), oder kommt aus einem Token wieder heraus (auspacken) | neu |
+
+Was vor Beginn des Logs schon da ist, steht im Anfangsbestand (`sim.opening`): Lagerbestand des Modells (`sim.store`), die Tokens eines Zustands, von dem aus gestartet wird, und der Bestand einer Kopie, deren Log neu beginnt.
+
+Zwei weitere Fragen stellt der Prüfer an jedes Log, auch an einen Plan oder ein Ist-Log:
+
+- Bearbeitet eine Zeile mehr Stücke, als ihr Token nach Freigabe und Ausschuss hat?
+- Wird von einem Typ mehr verbraucht oder verschrottet, als bis dahin gekommen ist? Das wird nur gefragt, wenn der Anfangsbestand bekannt ist.
+
+An der Tür gilt dasselbe: Eine Losregel, deren Lose nicht die Stückzahl des Auftrags ergeben, wird abgelehnt.
+
+Geprüft ist es dreifach. Die Bilanz läuft in jedem Test auf jeder gebauten Simulation mit. Die Logs aller Simulationen der Tests sind bis auf die neuen `produce`-Zeilen dieselben wie vorher (209 Tests, 451 neue Zeilen). Und der Zufallsgenerator baut dieselben Werke jetzt auch mit Mengen: Aufträge mit mehreren Stücken in Losen, Ausschuss, Transferlose, Nebenprodukte, Material nach Stück, Auspacken (60 als Test, 10 000 einmalig: 8,2 Mio. Log-Zeilen, kein Befund, und mit wie ohne Abkürzungen dasselbe Log).
+
+Die Prüfung hat drei Fehler gefunden, alle älter als diese Runde:
+
+| Fehler | Folge | Behoben |
+|---|---|---|
+| Durchläuft ein Token denselben Arbeitsgang zweimal (Nacharbeit), entstand sein Nebenprodukt zweimal unter derselben Kennung | das erste fehlte im Bestand des Werks und in jedem Zustand, der daraus gelesen wurde | das zweite heißt `<Token>.<Typ>#2` |
+| Transferlose wurden in jedem Arbeitsgang neu ab `/0` gezählt; ein Los mit zwei solchen Arbeitsgängen ergab zwei Tokens mit einer Kennung | das Werk führte nur eines der beiden; im Log stand ein Token an zwei Orten | die Lose eines Tokens werden über alle Arbeitsgänge durchgezählt, auch nach einem Start aus einem Zustand |
+| Wartet ein Transferlos auf einen Helfer, konnte ein alter Weckruf des vorigen Loses die Wartezeit ab dessen Beginn ins Log schreiben | doppelte, überlappende Wartezeilen; der Pool sah überbelegt aus | ein Weckruf gilt nur für das Warten, für das er gesetzt wurde |
+
 ### Was der Zufallstest gefunden hat
 
 Der Vergleich „mit gegen ohne Abkürzungen“ findet jede Stelle, an der ein Auftrag starten könnte und niemand ihn fragt. Er hat fünf Fehler gezeigt, drei davon älter als diese Runde:
@@ -820,12 +856,12 @@ Der Vergleich „mit gegen ohne Abkürzungen“ findet jede Stelle, an der ein A
 
 | Thema | Stand |
 |---|---|
-| Reife | rund 6 800 Zeilen Bibliothek, 229 Tests in 7 s. `kernel.py` hat 716 von 720 Zeilen |
+| Reife | rund 6 850 Zeilen Bibliothek, 240 Tests in 10 s. `kernel.py` hat 710 von 720 Zeilen |
 | N13 | Abkürzungen greifen nicht bei spät gebundenen Aufträgen, Transporten, Material, in Modellen mit Erweiterungen und bei Regeln nach Fahrzeugposition |
 | N4 | Überstunden als Regel, Lose zusammenführen, Wahl des Fahrzeugs als Daten |
 | N16 | Ereignisse je Sekunde und großes Modell als Test |
 | N6 bis N9, N14, N15, N18, N20, N21 | offen wie in Abschnitt 9 |
-| N17 | Mengenerhaltung fehlt |
+| N17 | Material eines Tokens, das ganz Ausschuss wird, erscheint nicht als verloren. `state_at` liest die neuen `produce`-Zeilen noch nicht: Tokens, die im Werk entstehen, fehlen in einem Zustand aus dem Log weiter. Keine Bilanz je Auftrag |
 
 ---
 

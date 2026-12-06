@@ -1,5 +1,6 @@
 """What a run costs, and that it is the same run every time (N13, N16 begin here)."""
 
+import dataclasses
 import random
 import subprocess
 import sys
@@ -167,12 +168,13 @@ def test_what_starts_does_not_depend_on_the_shortcut(monkeypatch):
     assert logs() == short and sum(map(len, short)) > 50_000
 
 
-def plant(seed: int) -> Sim:
+def plant(seed: int, pieces: bool = False) -> Sim:
     """A plant drawn at random: machine groups with several units at two places, a mover and buffer
     places between them, workers and tools that are shared and fail, machines that fail, jobs that need
     two units, modes with changeovers, material, priorities, due dates, rush orders, release control,
-    any rule."""
-    rng = random.Random(seed)
+    any rule.  ``pieces``: the same plant with quantities - orders of several pieces in lots, scrap,
+    transfer lots, by-products, material by the piece, kits that are unpacked again."""
+    rng, q = random.Random(seed), random.Random(-seed - 1)
     machines = [Pool(f"m{i}", capacity=rng.randint(1, 3), at=rng.choice("ab")) for i in range(rng.randint(1, 3))]
     helpers = [Pool(f"w{i}", capacity=rng.choice((1, 1, 2)), at="a") for i in range(rng.randint(1, 3))]
     movers = [Pool(f"agv{i}", at="a", speed=rng.choice((20.0, 1000.0))) for i in range(rng.randint(1, 2))]
@@ -195,6 +197,17 @@ def plant(seed: int) -> Sim:
     word = rng.choice(("fifo", "lifo", "priority", "spt", "edd", "same_mode", "nearest_origin",
                        {"rule": "weighted", "due": 1.0, "waited": 0.5, "setup": 4.0, "priority": 3.0}))
     rules = {"sequence": word, "helper": rng.choice(("nearest", "first", "least_used"))}
+    for k, o in enumerate(options[2:] if pieces else (), 2):
+        change = {"scrap": q.choice((0.1, 0.3))} if q.random() < 0.3 else {}
+        if q.random() < 0.25:
+            change["transfer"] = q.randint(1, 4)
+        if q.random() < 0.2:
+            change["produces"] = (("by", q.choice((0.5, 2)), q.choice(((), ("stock",)))),)
+        if o.consumes:
+            change["consumes"] = (("screw", q.randint(1, 3), q.choice(("token", "piece", "each"))),)
+        options[k] = dataclasses.replace(o, split=q.random() < 0.15, **change)
+    if pieces and q.random() < 0.4:
+        rules["lot"] = {"p": q.choice(({"rule": "parts", "lots": 3}, {"rule": "split", "size": 4}))}
     if rng.random() < 0.3:
         rules["preempt"] = "priority"
     if rng.random() < 0.2:
@@ -202,11 +215,12 @@ def plant(seed: int) -> Sim:
     sim = Sim(machines + helpers + movers + buffers, options, PLACES, setups=setups, deterministic=True, seed=seed,
               slots={"b": "in_b"} if buffers else None, policy=Rules(seed=seed, **rules))
     for i in range(30):
-        sim.release_at(rng.random() * 30, Token(f"s{i}", "screw", "a", ["stock"]))
+        sim.release_at(rng.random() * 30, Token(f"s{i}", "screw", "a", ["stock"], qty=q.randint(1, 20) if pieces else 1))
     for i in range(rng.randint(40, 120)):
         route = [rng.choice(ops) for _ in range(rng.randint(1, 3))]
         sim.release_at(round(rng.random() * 40, 1), Token(f"t{i}", "p", "a", route, due=rng.choice((None, rng.random() * 200)),
-                                                           priority=rng.choice((0, 0, 0, 1, 5))))
+                                                           priority=rng.choice((0, 0, 0, 1, 5)),
+                                                           qty=q.randint(1, 12) if pieces else 1))
     for h in rng.sample(helpers + machines, rng.randint(0, len(helpers) + 1)):  # away for a while, perhaps one of two
         t = rng.random() * 60
         sim.after(t, sim.set_down, h, "break", rng.randint(0, 1) if h.capacity > 1 else 0)
@@ -307,3 +321,39 @@ def test_the_same_run_in_another_process_gives_the_same_log():
     assert len(out) == 1
     # the two that started last stop at 50; the unit that stays finishes its job and then takes them
     assert "('p0', 0.0, 100.0)" in out.pop()
+
+
+@pytest.mark.parametrize("block", range(3))
+def test_no_piece_is_lost_in_plants_drawn_at_random(block, monkeypatch):
+    """The same plants with quantities: orders of several pieces in lots, scrap, transfer lots,
+    by-products, material by the piece, kits that are unpacked.  In every one the pieces add up
+    (what came - what was consumed or lost = what the plant holds), and the shortcuts change no log."""
+    from prodsys2 import audit
+
+    seeds, logs, seen = range(block * 20, block * 20 + 20), [], set()
+    for seed in seeds:
+        sim = plant(seed, pieces=True)
+        sim.run(until=2000)
+        assert audit(sim) == [], f"plant {seed}"
+        logs.append(sim.log)
+        seen |= {r[2] for r in sim.log}
+    assert {"scrap", "produce", "consume"} <= seen
+    monkeypatch.setattr(Sim, "shortcuts", False)
+    for seed, log in zip(seeds, logs):
+        sim = plant(seed, pieces=True)
+        sim.run(until=2000)
+        assert sim.log == log, f"plant {seed}"
+
+
+@pytest.mark.parametrize("seed", [514, 8044, 9908])
+def test_plants_that_once_broke_an_invariant(seed):
+    """What the audit found in plants with quantities, and what stays fixed: transfer lots of two ops
+    with one name (8044: the plant kept one of the two; 514: one token at two places), and a row
+    'waiting' that began at an earlier wait of the same lot (9908: more runs than units)."""
+    from prodsys2 import audit
+
+    sim = plant(seed, pieces=True)
+    sim.run(until=2000)
+    assert audit(sim) == []
+    names = [r[5] for r in sim.log if r[2] in ("release", "produce")]
+    assert len(names) == len(set(names))

@@ -30,6 +30,8 @@ ACTIVITIES = {
     "down": "a pool is not available; op: the reason (off_shift, breakdown, ...), qty: the units",
     "consume": "material becomes part of a token (an instant); info: the consumed token",
     "scrap": "pieces are lost in an op; qty: how many",
+    "produce": "a token comes out of an op: made by it, or taken out of a token again (an instant); "
+               "info: the token it came from",
 }
 
 
@@ -55,7 +57,7 @@ class Demand:
     new_slot: Optional[Pool] = None  # slot at the target of a move
     slot_n: float = 1
     sample: Optional[float] = None  # duration drawn in advance (atomic ops)
-    waiting: int = -1  # phase that waits for its helpers (a retry is valid once)
+    waiting: object = -1  # (phase, since) while it waits for the helpers of a phase: a retry is valid for that wait only
     node: Optional[str] = None  # node of the token's graph
     n: float = 0  # pieces in work (a transfer lot of the token)
     t: float = 0.0  # since when the demand exists
@@ -63,7 +65,6 @@ class Demand:
     ready: bool = False  # an extension holds the demand: done, waits for its turn
     chain: list = field(default_factory=list)  # phases of one transfer lot
     part: Optional[Token] = None  # transfer lot that waits to leave
-    parts: int = 0
     locked: float = 0  # further units of the primary held while it is set up
     also: tuple = ()  # demands that are worked together with this one (a batch)
 

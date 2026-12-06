@@ -1113,6 +1113,7 @@
    "down": "a pool is not available; op: the reason (off_shift, breakdown, ...), qty: the units",
    "consume": "material becomes part of a token (an instant); info: the consumed token",
    "scrap": "pieces are lost in an op; qty: how many",
+   "produce": "a token comes out of an op: made by it, or taken out of a token again (an instant); info: the token it came from",
    "line_stop": "reason of a down row: the line waits for a station (info) or cannot hand over (takt)",
    "late": "a delivery after its window; from the end of the window to the delivery (tour)"
   }

@@ -5,7 +5,7 @@ import json
 from conftest import rows, tok
 from test_model import plant
 
-from prodsys2 import Option, Pool, Sim, Time, Token
+from prodsys2 import Option, Pool, Sim, Time, Token, audit
 from prodsys2.model import Calendar, Failure, Model, Order, Product, Source
 from prodsys2.rules import Rules
 from prodsys2.state import State, fork, snapshot, start, state_at
@@ -220,6 +220,10 @@ def test_a_plant_with_shifts_material_scrap_and_rework_reads_the_same_from_its_l
             assert again.approximations == []
             again.run(until=3000)
             assert 165 <= again.finished["bracket"] <= 205  # other random numbers, same plant: seeds give 170..202
+            assert sum(again.opening.values()) > 0 and audit(again) == []  # its pieces add up from what was there
+    twin = fork(whole, keep_log=False)  # the same for a copy whose log begins now
+    twin.run(until=4000)
+    assert twin.log and twin.log[0][1] >= 3000 and sum(twin.opening.values()) > 0 and audit(twin) == []
     night = state_at(plant(), whole.log, 700)
     cut = next(r["doing"] for r in night.tokens if r["doing"].get("paused"))
     assert cut["op"] == "cut" and 0 < cut["remaining"] < 4  # stopped at the end of the shift, the rest is left

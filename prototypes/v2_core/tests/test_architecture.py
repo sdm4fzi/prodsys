@@ -237,6 +237,20 @@ def test_the_audit_finds_what_must_never_be_in_a_log(build):
     sim.pools["m"].free = 2
     assert audit(sim) == ["pool m: 2 units free of 1"]
     sim.pools["m"].free = 1
+    # pieces: none is lost, none comes from nowhere, no row works more than its token has
+    piece = lambda t, activity, token, qty: (t, t, activity, "cut", "a", token, "p", None, (), qty, "")
+    big = (2, 4, "process", "cut", "a", "p0", "p", None, ("m",), 9, "")
+    assert audit_log([piece(0, "release", "p0", 10), piece(1, "scrap", "p0", 3), big], {"m": 1}) == [
+        "token p0: process cut on 9 pieces at 2, it has 7"]
+    assert audit_log([piece(0, "release", "p0", 2), piece(1, "consume", "p0.1", 3)], {}, opening={}) == [
+        "type p: consume of 3 pieces at 1 (cut), 2 were there"]
+    assert audit_log([piece(0, "release", "p0", 2), piece(1, "consume", "p0.1", 3)], {}, opening={"p": 1}) == []
+    assert audit_log([piece(0, "release", "p0", 2), piece(1, "consume", "p0.1", 3)], {}) == []  # not known what was there
+    gone = sim.stock["p"].pop()
+    assert audit(sim) == ["type p: the log leaves 3 pieces, the plant holds 2"]
+    sim.stock["p"] += [gone, gone]
+    assert audit(sim) == ["type p: the log leaves 3 pieces, the plant holds 4"]
+    sim.stock["p"].pop()
 
 
 def test_only_queues_changes_a_queue():

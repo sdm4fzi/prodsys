@@ -91,3 +91,89 @@ def test_split_gives_the_children_their_own_routes(build):
     sim.release(tray)
     sim.run()
     assert sim.finished == {"piece": 3, "tray": 1}
+
+
+def test_no_piece_is_lost_and_none_comes_from_nowhere(build):
+    """Every piece is accounted for: what was there + released + produced - consumed - scrapped is what
+    the plant holds, per token type.  The audit asks this of every simulation; ``balance`` is the table."""
+    from prodsys2 import audit, balance
+    from prodsys2.rules import Rules
+
+    pools = [Pool("saw", at="a"), Pool("press", at="a"), Pool("bench", at="a")]
+    options = [Option("stock", site="token"),
+               Option("saw", (("saw",),), Time(piece=1.0), transfer=10, produces=(("offcut", 0.5, ()),)),
+               Option("press", (("press",),), Time(piece=0.5), scrap=0.2),
+               Option("fit", (("bench",),), Time(1), consumes=(("screw", 2, "each"),))]
+    sim = build(pools, options, [Token("box", "screw", "a", ["stock"], qty=500),
+                                 Token("A", "housing", "a", ["saw", "press", "fit"], qty=60)],
+                policy=Rules(lot={"housing": {"rule": "parts", "lots": 2}}))
+    sim.store(Token("old", "screw", "a", [], qty=40))  # lay in stock before the log begins
+    sim.run()
+    assert balance(sim.log, sim.opening) == {
+        "screw": {"opening": 40, "release": 500, "produce": 0, "consume": 96, "scrap": 0, "left": 444},
+        "housing": {"opening": 0, "release": 60, "produce": 0, "consume": 0, "scrap": 12, "left": 48},
+        "offcut": {"opening": 0, "release": 0, "produce": 30, "consume": 0, "scrap": 0, "left": 30}}
+    assert sum(t.qty for t in sim.stock["housing"]) == 48 and sum(t.qty for t in sim.stock["screw"]) == 444
+    assert [(r["token"], r["qty"], r["info"]) for r in rows(sim, "produce")][:2] == [
+        ("A.1/0.offcut", 5, "A.1/0"), ("A.1/1.offcut", 5, "A.1/1")]  # a new token has a row: where it came from
+    assert audit(sim) == []
+
+
+def test_what_comes_out_of_a_token_again_has_a_row(build):
+    sim = build([Pool("m", at="a")], [Option("stock", site="token"),
+                                      Option("kit", (("m",),), Time(1), consumes=(("part", 3),)),
+                                      Option("unpack", (("m",),), Time(1), split=True)],
+                [Token(f"x{i}", "part", "a", ["stock"]) for i in range(3)] + [tok(1, ["kit", "unpack"], typ="tray")])
+    sim.run()
+    from prodsys2 import balance
+
+    assert [(r["token"], r["info"]) for r in rows(sim, "produce")] == [("x0", "tray1"), ("x1", "tray1"), ("x2", "tray1")]
+    assert balance(sim.log)["part"] == {"opening": 0, "release": 3, "produce": 3, "consume": 3, "scrap": 0, "left": 3}
+    assert len(sim.stock["part"]) == 3 and sim.stock["tray"][0].children == []
+
+
+def test_a_lot_rule_must_give_the_pieces_of_the_order(build):
+    import pytest
+
+    from prodsys2 import Policy
+
+    class Short(Policy):
+        def rule(self, family, key):
+            return (lambda token, sim: [4, 4]) if family == "lot" else None
+
+    with pytest.raises(ValueError, match="makes 8 pieces of p1, which has 10"):
+        build([Pool("m", at="a")], [Option("cut", (("m",),), Time(1))], [tok(1, ["cut"], qty=10)], policy=Short())
+
+
+def test_a_by_product_that_is_made_again_is_another_token(build):
+    """An op that a token passes twice (rework) makes its by-product twice: two tokens, two names.
+    Found by the balance of pieces: with one name the first was lost from the books of the plant."""
+    from prodsys2 import audit, snapshot
+
+    sim = build([Pool("m", at="a"), Pool("n", at="a")],
+                [Option("cut", (("m",),), Time(1), produces=(("rest", 1, ("wash",)),)), Option("wash", (("n",),), Time(10))],
+                [tok(1, ["cut", "cut"])])
+    sim.run(until=5)
+    assert sorted(t["id"] for t in snapshot(sim).tokens) == ["p1", "p1.rest", "p1.rest#2"][1:]
+    assert audit(sim) == []
+    sim.run()
+    assert [t.id for t in sim.stock["rest"]] == ["p1.rest", "p1.rest#2"]
+
+
+def test_transfer_lots_of_a_token_are_numbered_through_all_its_ops(build):
+    """A lot that leaves in transfer lots at two ops: the lots of the second op do not take the names
+    of the first.  Found by the balance of pieces in a plant drawn at random: with two tokens of one
+    name the plant kept one of them only."""
+    from prodsys2 import audit
+
+    pools = [Pool("m", at="a"), Pool("n", at="a"), Pool("o", at="a")]
+    options = [Option("cut", (("m",),), Time(piece=1.0), transfer=2), Option("drill", (("n",),), Time(piece=1.0), transfer=1),
+               Option("wash", (("o",),), Time(piece=10.0))]
+    sim = build(pools, options, [tok(1, ["cut", "drill", "wash"], qty=6)])
+    sim.run(until=9)
+    assert audit(sim) == []
+    names = [r["token"] for r in rows(sim, "process", op="wash")] + sorted(sim.tokens)
+    assert len(set(names)) == len(names)
+    sim.run()
+    assert audit(sim) == [] and sorted(t.id for t in sim.stock["p"]) == sorted({t.id for t in sim.stock["p"]})
+    assert sum(t.qty for t in sim.stock["p"]) == 6

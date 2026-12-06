@@ -4,6 +4,8 @@
              site and become children of the token
   transfer   a lot leaves the machine in transfer lots
   scrap      pieces are lost in an op
+  produces   an op makes tokens of other types; with ``split`` what a token
+             contains goes on alone
   reorder    stock that falls to its reorder point releases a new token
 
 Part of ``Sim`` (mixin).  Uses from the kernel: ``move``, ``free``,
@@ -100,10 +102,10 @@ class Material:
         """The finished pieces of a lot leave as a token of their own."""
         token = d.token
         if d.part is None:
-            d.part = Token(f"{token.id}/{d.parts}", token.type, token.at, list(token.route),
+            self.made[token.id + "/"] += 1  # numbered through all ops of the token: no two lots with one name
+            d.part = Token(f"{token.id}/{self.made[token.id + '/'] - 1}", token.type, token.at, list(token.route),
                            token.order, qty=d.n, priority=token.priority, size=token.size)
             self.fork_route(token, d.part)
-            d.parts += 1
         return d.part
 
     def scrap(self, d: Demand, token: Token) -> bool:
@@ -121,6 +123,23 @@ class Material:
             self.drop(token)
             return True
         return False
+
+    def come_out(self, opt: Option, token: Token) -> None:
+        """Tokens that come out of the op beside ``token``: the ones it makes (``produces``) and,
+        with ``split``, the ones the token contained.  A row each: their pieces are in the plant now."""
+        new = []
+        for typ, factor, route in opt.produces:
+            name = f"{token.id}.{typ}"
+            self.made[name] += 1  # an op that is done again (rework) makes another token, not the same one
+            new.append(Token(name if self.made[name] == 1 else f"{name}#{self.made[name]}", typ, token.at,
+                             list(route), token.order, qty=int(token.qty * factor)))
+        if opt.split:
+            new, token.children = new + token.children, []
+        for t in new:
+            t.at = token.at
+            self.open += 1
+            self.log.append((self.t, self.t, "produce", opt.op, t.at, t.id, t.type, t.order, (), t.qty, token.id))
+            self.advance(t)
 
     def drop(self, token: Token) -> None:
         """The token is scrap: it leaves the system."""

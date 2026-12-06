@@ -92,9 +92,11 @@ class Sim(Availability, Material, Routing, Arrivals, Queues):
         self.preempting = False  # running work is being interrupted (availability.py)
         self.admit_at: set = set()  # times at which it is asked again
         self.stock: dict[str, list[Token]] = defaultdict(list)  # finished tokens by type
+        self.opening: dict[str, float] = defaultdict(float)  # pieces by type that were there when the log began
         self.stock_waiters: dict[str, dict] = defaultdict(dict)
         self.finished: dict[str, int] = defaultdict(int)
         self.scrapped: dict[str, float] = defaultdict(float)
+        self.made: dict[str, int] = defaultdict(int)  # name of a token made in the plant -> how often, so that no two share one
         self.reorders: dict[str, list] = {}
         self.triggers: dict[str, Callable] = {}  # pool -> check after each use (service by use)
         self.log: list[tuple] = []  # see runtime.LOG_COLUMNS
@@ -576,11 +578,11 @@ class Sim(Availability, Material, Routing, Arrivals, Queues):
         token = d.token
         if picked is None:  # later phases seize their helpers when they start
             since = self.t if waiting_since is None else waiting_since
-            k = d.k
+            wait = (d.k, since)  # a retry is for this wait only: the next transfer lot waits anew at the same phase
             picked = self.pick(groups, d.site, id(d),
-                               lambda: d.waiting == k and self.phase(d, None, since), token)
+                               lambda: d.waiting == wait and self.phase(d, None, since), token)
             if picked is None:
-                d.waiting = k
+                d.waiting = wait
                 return
             d.waiting = -1
             self.note(since, "waiting", d, d.held)
@@ -703,14 +705,6 @@ class Sim(Availability, Material, Routing, Arrivals, Queues):
         if opt.scrap and self.scrap(d, token):
             return
         self.routed(token, d.node, list(opt.expand) + list(d.extra))
-        for typ, factor, route in opt.produces:
-            self.open += 1
-            self.advance(Token(f"{token.id}.{typ}", typ, token.at, list(route), token.order,
-                               qty=int(token.qty * factor)))
-        if opt.split:
-            children, token.children = token.children, []
-            self.open += len(children)
-            for c in children:
-                c.at = token.at
-                self.advance(c)
+        if opt.produces or opt.split:
+            self.come_out(opt, token)
         self.advance(token)

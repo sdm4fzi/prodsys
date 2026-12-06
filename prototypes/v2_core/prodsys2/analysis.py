@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from collections import Counter, defaultdict
 
-DERIVED = {"release", "backlog", "move", "travel", "setup", "down", "waiting", "blocked", "consume", "scrap"}
+DERIVED = {"release", "backlog", "move", "travel", "setup", "down", "waiting", "blocked", "consume", "scrap", "produce"}
 
 
 def mine_eligibility(log: list[tuple]) -> dict[tuple, tuple[int, float]]:
@@ -109,7 +109,7 @@ def limits(log: list[tuple], capacity: dict[str, float], horizon: float) -> list
     queued: dict[str, float] = defaultdict(float)
     last: dict[str, float] = {}
     for t0, t1, activity, _op, _site, token, _type, _order, pools, _qty, _info in sorted(log, key=lambda r: r[:2]):
-        if not token or activity in ("down", "scrap", "consume", "late"):
+        if not token or activity in ("down", "scrap", "consume", "produce", "late"):
             continue
         if pools and activity not in IDLE and token in last and t0 > last[token] + 1e-9:
             queued[pools[0]] += t0 - last[token]

@@ -75,7 +75,7 @@ class Replay(Policy):
 
     holds_back = True  # the next planned job only, and not before its time
 
-    SKIP = {"release", "backlog", "travel", "setup", "down", "waiting", "blocked", "consume", "scrap"}
+    SKIP = {"release", "backlog", "travel", "setup", "down", "waiting", "blocked", "consume", "scrap", "produce"}
 
     def __init__(self, plan: list[tuple], strict: bool = False):
         self.strict = strict

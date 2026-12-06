@@ -185,8 +185,7 @@ class Model:
             for k in range(st.tokens):
                 t = self.token(st.product, f"{st.product}.stock{i}.{k}", qty=st.qty, at=st.at)
                 t.route, t.graph = [], None
-                sim.place(t)
-                sim.stock[t.type].append(t)
+                sim.store(t)
         for r in self.reorders:
             sim.reorder(r.product, r.point, r.qty,
                         lambda k, qty, r=r: self.token(r.product, f"{r.product}.re{k}", qty=qty))

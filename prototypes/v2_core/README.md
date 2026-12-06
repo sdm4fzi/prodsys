@@ -41,7 +41,7 @@ prodsys2/              the library
   scenario.py          a variant of a model as a list of changes: apply, diff
   catalog.py           the vocabulary as data: columns with role, rules, extensions; JSON Schema
   state.py             fork a run, the state as data, start from a state, the state a log gives
-  audit.py             what must hold for every log (of a run, a plan, the shop floor)
+  audit.py             what must hold for every log (of a run, a plan, the shop floor); the balance of pieces
   decisions.py         every decision of a plant: its rule families and columns; the choices a model has
   goal.py              the goal as data: KPIs, cost and targets from any log; rank alternatives
   v1/                  bridge to prodsys v1
@@ -50,7 +50,7 @@ prodsys2/              the library
 schema/                model.schema.json, catalog.json: generated, a test fails when they are stale
 examples/              scenarios (use cases, review points, staged modelling, open challenges)
 tools/                 compare_v1.py, survey_v1.py (every v1 example against v2), export_viz.py
-tests/                 pytest, ~7 s; every simulation a test builds is audited
+tests/                 pytest, ~10 s; every simulation a test builds is audited
 viz/                   click dummy
 ```
 
@@ -145,7 +145,7 @@ In a log of the plant an interval that has not ended has `t1 = None`.
 from prodsys2.catalog import catalog, schema
 from prodsys2.scenario import apply, diff
 from prodsys2.explain import bottleneck, waiting
-from prodsys2.audit import audit
+from prodsys2.audit import audit, balance
 
 catalog()        # every column with one sentence, its owner and its role (fact / decision / assumption),
                  # every rule with its parameters, every extension with columns, settings, hooks
@@ -155,7 +155,13 @@ variant = apply(model, [{"set": "pools[agv].capacity", "to": 3},
 diff(model, variant)      # the same list back
 bottleneck(sim)           # what limits the output, in sentences
 audit(sim)                # [] or what must never be in a log
+balance(sim.log, sim.opening)   # per token type: opening + release + produce - consume - scrap = left
 ```
+
+No piece is lost and none comes from nowhere: every row that brings pieces into the plant or takes
+them out says how many (`release`, `produce`, `consume`, `scrap`), and the audit asks of every
+simulation whether what is left is what the plant holds - in work or in stock. What lies in stock
+before the log begins is laid in with `sim.store(token)` (a model file: `stock`).
 
 Rules are data: `"spt"` or `{"rule": "min_load", "unit": "qty", "min": 20, "patience": 30}`, one for
 all or one per pool / token type. Positional columns have named fields in the file

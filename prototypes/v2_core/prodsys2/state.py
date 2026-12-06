@@ -30,6 +30,7 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
 from .analysis import DERIVED
+from .audit import held
 from .extensions import REGISTRY
 from .runtime import Demand, Log
 from .tables import Token
@@ -91,6 +92,8 @@ def fork(sim, keep_log: bool = True):
         p.lanes = {key(k): v for k, v in p.lanes.items()}
     for typ, waiters in twin.stock_waiters.items():
         twin.stock_waiters[typ] = {key(k): v for k, v in waiters.items()}
+    if not keep_log:  # its log begins now, with what is in the plant
+        twin.opening = held(twin)
     return twin
 
 
@@ -376,10 +379,15 @@ def start(model, state: State, seed: int = 0, deterministic: bool = False, polic
                 sim.set_down(pool, reason)
     for typ, n in state.finished.items():
         sim.finished[typ] = n
+    for tid in [row["id"] for row in state.tokens + state.stock]:  # names of tokens made in the plant are taken
+        (lot, _, k), (first, _, n) = tid.rpartition("/"), tid.rpartition("#")
+        if k.isdigit():
+            sim.made[lot + "/"] = max(sim.made[lot + "/"], int(k) + 1)
+        name, n = (first, int(n)) if first and n.isdigit() else (tid, 1)
+        sim.made[name] = max(sim.made[name], n)
     for row in state.stock:
         tok = Token(row["id"], row["type"], row["at"], [], row.get("order"), qty=row.get("qty", 1))
-        sim.place(tok)
-        sim.stock[tok.type].append(tok)
+        sim.store(tok)
     tokens = []
     for row in state.tokens:
         tok = Token(row["id"], row["type"], row["at"], list(row.get("route", ())), row.get("order"),
@@ -399,6 +407,8 @@ def start(model, state: State, seed: int = 0, deterministic: bool = False, polic
             tok.slot_n = sim.need(tok.slot, tok)
             sim.seize(tok.slot, tok.slot_n)
         sim.open += 1
+        if not row.get("doing", {}).get("backlog"):  # what waits for its release is not in the plant yet
+            sim.opening[tok.type] += tok.qty
         tokens.append((tok, row))
     waiting = []
     for tok, row in tokens:  # first what is in work: it holds its pools before anything else asks for them

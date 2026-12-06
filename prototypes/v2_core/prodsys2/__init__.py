@@ -38,7 +38,7 @@ Where to look:
 """
 
 from .analysis import DERIVED, accounts, mine_eligibility, mine_flow, mine_precedence, mine_routes, traces
-from .audit import audit, audit_log
+from .audit import audit, audit_log, balance
 from .decisions import DECISIONS, space
 from .extensions import Extension
 from .goal import evaluate, kpis, rank
@@ -53,6 +53,6 @@ from .time import Time
 __all__ = [
     "DECISIONS", "DERIVED", "HOLD", "INF", "LOG_COLUMNS", "Demand", "Extension", "Model", "Option", "Policy",
     "Pool", "Replay", "Run", "Setup", "Sim", "State", "Time", "Token", "accounts", "audit", "audit_log",
-    "evaluate", "fork", "kpis", "mine_eligibility", "mine_flow", "mine_precedence", "mine_routes", "rank",
+    "balance", "evaluate", "fork", "kpis", "mine_eligibility", "mine_flow", "mine_precedence", "mine_routes", "rank",
     "snapshot", "space", "start", "state_at", "traces",
 ]

@@ -103,7 +103,7 @@ def to_events(log: list[tuple], psd=None) -> list[dict]:
             common = dict(Resource=owner, State=state, **{"State Type": kind, "Expected End Time": t1})
             emit(t0, 4, Activity=START, **common)
             emit(t1, 1 if t1 > t0 else 4, Activity=END, **common)
-        elif act in ("scrap", "late", "waiting"):
+        elif act in ("scrap", "produce", "late", "waiting"):
             continue
         elif op.startswith("sink:") and not pools:
             emit(t1, 5, Resource=site, **{"State Type": "Sink"}, Activity="finished product", **base,
