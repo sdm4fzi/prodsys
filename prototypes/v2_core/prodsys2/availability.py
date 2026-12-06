@@ -65,7 +65,7 @@ class Availability:
             return
         d = run.d
         for p in run.pools:  # given back without waking anybody: the urgent demand is first
-            p.runs.discard(run)
+            p.runs.pop(run, None)
             p.free += d.opt.units if p is pool else self.need(p, d.token)
         d.sample, d.started, d.held, d.phases, d.k, d.alts, d.waiting = run.remaining, False, [], [], 0, None, -1
         pool.queue.insert(0, d)
@@ -77,7 +77,8 @@ class Availability:
         take = int(min(units, pool.free))
         parked = []
         if take < units:  # the missing units are in use: their work is interrupted
-            parked = sorted((r for r in pool.runs if r.paused == 0), key=lambda r: -r.t0)[: units - take]
+            # the work that started last stops (of several that started together: the last one)
+            parked = sorted((r for r in reversed(pool.runs) if r.paused == 0), key=lambda r: -r.t0)[: units - take]
             if any(r.t0 + r.remaining <= self.t + EPS for r in parked):
                 self.after(0.0, self.set_down, pool, reason, units)  # a unit gets free right now: after that
                 return
@@ -140,8 +141,8 @@ class Availability:
             run.remaining += self.trip(new, new.at, site)
             new.at = site
         self.seize(new)
-        pool.runs.discard(run)
-        new.runs.add(run)
+        pool.runs.pop(run, None)
+        new.runs[run] = None
         run.pools[run.pools.index(pool)] = new
         run.ids = tuple(p.id for p in run.pools)
         run.origin[new.id] = run.origin.pop(pool.id)

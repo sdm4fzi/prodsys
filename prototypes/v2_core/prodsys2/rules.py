@@ -223,6 +223,8 @@ def resolve(family: str, spec):
 class Rules(Policy):
     """The policy a model file describes: ``Rules(seed=1, **model.rules)``."""
 
+    holds_back = False  # a sequence rule orders the queue, it leaves nothing out
+
     def __init__(self, route=None, sequence=None, seed: int = 0, **more):
         self.config = {k: v for k, v in {"route": route, "sequence": sequence, **more}.items() if v is not None}
         for family, value in self.config.items():

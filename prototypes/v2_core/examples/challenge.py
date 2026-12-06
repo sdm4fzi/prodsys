@@ -27,13 +27,16 @@ def work(sim: Sim, activity: str = "process") -> list:
 
 def rush_order() -> tuple:
     """A rush order arrives while a long job runs: does it interrupt the job?"""
-    sim = Sim([Pool("m", at="a")], [Option("cut", (("m",),), Time(100))], PLACES, deterministic=True)
+    sim = Sim([Pool("m", at="a")], [Option("cut", (("m",),), Time(100))], PLACES, deterministic=True,
+              policy=Rules(preempt={"m": "priority"}))
     sim.release(Token("normal", "p", "a", ["cut"]))
     sim.release_at(5, Token("rush", "p", "a", ["cut"], priority=9))
     sim.run()
     start = next(t0 for tok, t0, _, _ in work(sim) if tok == "rush")
+    rest = [(t0, t1) for tok, t0, t1, _ in work(sim) if tok == "normal"]
     return ("missing" if start >= 100 else "works",
-            f"rush order released at 5 starts at {start:g}: priority reorders the queue, it does not preempt")
+            f"rush order released at 5 starts at {start:g}; the long job runs {rest}: the rule 'preempt' of the "
+            f"machine lets the more urgent job interrupt, the interrupted one goes on with what is left")
 
 
 def queue_time_limit() -> tuple:
@@ -121,9 +124,14 @@ def long_queue() -> tuple:
     t = time.perf_counter()
     sim.run(until=1000)
     wall = time.perf_counter() - t
+    sim.set_up(sim.pools["tool"], "breakdown")
+    t = time.perf_counter()
+    sim.run()
+    off = time.perf_counter() - t
     return ("works" if wall < 0.5 else "slow",
-            f"{n} tokens arrive and wait: {wall:.2f} s - every arrival offers the whole queue to the machine "
-            f"again (quadratic); fine for real queues, slow for a model that is stuck")
+            f"{n} tokens arrive and wait: {wall:.2f} s - an arrival at a queue that cannot start is offered alone. "
+            f"The tool comes back and the queue runs off in {off:.2f} s: every start still asks the rule for the "
+            f"order of the whole queue (quadratic, noticeable from about 10 000 waiting at one machine)")
 
 
 PROBES = (rush_order, queue_time_limit, worker_speed, alternative_plans, traffic, batch_time_by_content, long_queue)

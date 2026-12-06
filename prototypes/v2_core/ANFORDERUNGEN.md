@@ -303,8 +303,8 @@ Richtig und beizubehalten: Modell als Tabellen; alles Belegbare ist ein Pool (da
 | N1 | Zustand ist eine gleichrangige Tabelle, nicht ein Zusatz | nein | `State` wie in M11 und M12; jede Planung beginnt bei „jetzt“ | ✔ `prodsys2/state.py`, siehe M11 und M12. Ein Prüfer für einen Zustand (M14) fehlt |
 | N2 | Von einem Zustand aus mehrere Alternativen rechnen, ohne die Vorgeschichte neu zu simulieren | nein | Zustand kopieren, je Alternative fortsetzen; größter Hebel für die Rechenzeit der Steuerung | ✔ `fork(sim)`: exakte, unabhängige Kopie samt Erweiterungen und Zufallsstrom; Test mit drei Regeln aus einem Zustand. Die Kosten hängen am Bestand, nicht an der Vorgeschichte (65 ms bei 1 000 offenen Tokens) |
 | N3 | Jede Spalte hat eine Rolle: Tatsache, Entscheidung oder Annahme | nein | Rolle steht im Schema und im Katalog. Daraus folgt, was ein Planer oder Agent ändern darf, und der Entscheidungsraum eines Algorithmus | ✔ `catalog.ROLES`, `x-role` im Schema, 22 Entscheidungsspalten; ein Test verlangt Rolle und Satz je Spalte |
-| N4 | Vollständige Liste der Entscheidungen | Zuordnung, Reihenfolge, Helfer, Tour | dazu Freigabe, Losgröße und Losteilung, Rüstzeitpunkt, Unterbrechung, Wartungszeitpunkt, Schicht und Überstunden, Batch-Zusammenstellung. Jede kommt aus Regel (Daten), Plan oder Agent | ◐ sechs Regelfamilien als Daten mit Parametern (`route`, `sequence`, `helper`, `bundle`, `depart`, `stops`); Freigabe, Losgröße, Unterbrechung, Wartung, Schicht fehlen |
-| N5 | Ziel als Daten | Termin und Priorität am Token | Kosten (Rüsten, Bestand, Verspätung, Personal), Gewichte, Servicegrade. Kennzahlen werden für Plan und Ist aus demselben Log gleich gerechnet | ○ |
+| N4 | Vollständige Liste der Entscheidungen | Zuordnung, Reihenfolge, Helfer, Tour | dazu Freigabe, Losgröße und Losteilung, Rüstzeitpunkt, Unterbrechung, Wartungszeitpunkt, Schicht und Überstunden, Batch-Zusammenstellung. Jede kommt aus Regel (Daten), Plan oder Agent | ◐ `decisions.py` führt elf Entscheidungen mit Regelfamilien und Spalten; `space(model)` gibt jede Wahl eines Modells als Szenario-Pfad. Neu als Regeln: Freigabe (`release`: sofort, CONWIP, Arbeitsvorrat am Engpass, Vorlauf vor Termin), Los (`lot`: ganz, nach Größe, in Teile), Unterbrechung (`preempt`). Offen: Überstunden als Regel, Lose zusammenführen, Wahl des Fahrzeugs als Daten |
+| N5 | Ziel als Daten | Termin und Priorität am Token | Kosten (Rüsten, Bestand, Verspätung, Personal), Gewichte, Servicegrade. Kennzahlen werden für Plan und Ist aus demselben Log gleich gerechnet | ✓ `Model.goal` (Kosten, Zielwerte, Horizont) steht in der Modelldatei; `goal.kpis`, `evaluate`, `rank` rechnen aus jedem Log: Lauf, Plan, Ist, auch aus einem laufenden Lauf |
 | N6 | Planungssicht ohne Simulation | nein; die Ablauflogik der Erweiterungen steckt in Code | Export als Planungsproblem: Vorgänge, Alternativen, Ressourcen, Rüsten, Kalender, Vorrang, Puffer. Jede Erweiterung gibt ihre Wirkung als Daten an oder meldet „nur simulierbar“ | ○ |
 | N7 | Ein zweiter Abnehmer beweist N6 | Planer liest das v1-Modell über eigene Umschreibung | ein bestehender Planer liest die Tabellen direkt und liefert einen Plan im Log-Format zurück | ○ |
 | N8 | Echte Zeit | Minuten als Zahl, Kalender als wiederkehrendes Muster | Datum und Zeitzone, Kalender mit Ausnahmen (Feiertag, Sonderschicht), Zeiteinheit ausdrücklich | ◐ `time_unit` am Modell |
@@ -312,10 +312,10 @@ Richtig und beizubehalten: Modell als Tabellen; alles Belegbare ist ein Pool (da
 | N10 | Benannte Felder statt Positionslisten | `batch=(3, 5, "order", 25)`, `departs=(300,)`, `consumes`, `phases` | benannte Felder im Modell und in der Datei. Vor dem Festschreiben des Schemas entscheiden | ✔ benannte Felder in der Datei für `batch`, `departs`, `window`, `consumes`, `produces`, `phases`, `branch` und Kalenderfenster. Der Leser nimmt beide Formen, der Kern rechnet mit Tupeln |
 | N11 | Nicht getestete Kombinationen lehnt der Prüfer ab | Warnung („Takt mit Transferlos ist nicht definiert“) | Matrix der Kombinationen von Erweiterungen: getestet oder Fehler | ✔ `extensions.TESTED`: zwei Erweiterungen auf demselben Pool oder derselben Zeile sind ein Prüffehler, bis ein Test die Kombination nennt. Getestet ist Wege mit Tour |
 | N12 | Regeln als Daten sind der Normalfall, Code die gekennzeichnete Ausnahme | `Rules` und `Policy` nebeneinander | ein Modell mit Code-Regel ist als „nicht übertragbar“ markiert: nicht in der Datei, nicht für einen schnellen Kern, nicht für N6 | ✔ `validate.code_in(sim)` nennt Code-Regeln und `Option.then`. Regeln mit Parametern sind Daten; `weighted` deckt die üblichen Gewichtungen ohne Code |
-| N13 | Lange Warteschlangen kosten nicht quadratisch | jede Ankunft bietet die ganze Schlange neu an: 3 000 wartende Tokens brauchen 2 s | nur anbieten, was starten kann; Reihenfolge nicht bei jedem Ereignis neu sortieren | ○ |
+| N13 | Lange Warteschlangen kosten nicht quadratisch | jede Ankunft bietet die ganze Schlange neu an: 3 000 wartende Tokens brauchen 2 s | nur anbieten, was starten kann; Reihenfolge nicht bei jedem Ereignis neu sortieren | ◐ eine Ankunft an einer Schlange, die nicht starten kann, wird allein angeboten: 3 000 Wartende 0,01 s statt 2,25 s, 30 000 in 0,06 s. Offen: beim Ablaufen der Schlange fragt jeder Start die Regel nach der Reihenfolge der ganzen Schlange (10 000 Wartende an einer Maschine: 1 s bis 7 s) |
 | N14 | Viele Läufe parallel, Ergebnis mit Streuung | ein Lauf je Aufruf | Experimente: Modell, Zustand, Änderungen, Seeds; Läufe in mehreren Prozessen; Kennzahl mit Vertrauensbereich; getrennte Zufallsströme | ○ |
 | N15 | Log skaliert | Liste im Speicher | Ablage in Spaltenform, wahlweise fortlaufend geschrieben; Detailgrad wählbar | ○ |
-| N16 | Leistung ist getestet | Einzelmessungen | feste Lastfälle mit Schranke als Test (Ereignisse je Sekunde, großes Modell, lange Schlange) | ○ |
+| N16 | Leistung ist getestet | Einzelmessungen | feste Lastfälle mit Schranke als Test (Ereignisse je Sekunde, großes Modell, lange Schlange) | ◐ `tests/test_scale.py`: lange Schlange mit Schranke in Versuchen je Ankunft und in Zeit. Ereignisse je Sekunde und großes Modell fehlen |
 | N17 | Invarianten des Logs | einzelne Tests | Prüfer für jedes Log: kein Pool über Kapazität, kein Token an zwei Orten, Mengen bleiben erhalten. Läuft in jedem Test mit | ◐ `audit.py` läuft in jedem Test auf jeder gebauten Simulation: Intervalle, Pool über Kapazität, Token an zwei Orten, Pool-Zustand. Mengenerhaltung fehlt |
 | N18 | Grobplanung auf denselben Tabellen | nein | Zeitscheiben statt Ereignisse; Zuordnung zwischen grober und feiner Ebene, damit ein Grobplan den Feinplan begrenzt | ○ |
 | N19 | Formate sind der Vertrag | `prodsys2/1` für das Modell | Versionen und Umstellungsregel für Modell, Zustand, Plan, Log und Ziel. Der Kern ist offen, Planung kann außerhalb liegen | ◐ `prodsys2/1` für das Modell, `prodsys2.state/1` für den Zustand, JSON Schema erzeugt; keine Umstellungsregel |
@@ -756,6 +756,55 @@ Ein neuer Anwendungsfall ist damit entweder eine Zeile, eine Regel oder eine Dat
 | Übersetzer | Link-Förderer, der nicht fährt, wird nicht getreu übersetzt. Tray-Regeln, Zellen, Lade- und Entladeprozesse fehlen weiter |
 | Nähte | Wegfinder, Robotersimulation, Flottensteuerung, SPS sind nur gegen Attrappen getestet |
 | Rundgang | `viz/` zeigt den Stand der zweiten Runde und die Ergebnisse dieser Runde in Kurzform |
+
+---
+
+## 10. Stand nach der vierten Runde (06.12.2026)
+
+Drei Punkte aus N: Entscheidungen (N4), Ziel (N5), Rechenzeit der langen Schlange (N13). Der Stand ist im Zweig `claude/simulation-backend-simplify-9f26b8` committet.
+
+### Entscheidungen als Liste (N4)
+
+`prodsys2/decisions.py` nennt jede Entscheidung eines Werks mit ihren Regelfamilien und Spalten: Freigabe, Los, Zuordnung, Reihenfolge, Unterbrechung, Helfer, Batch, Tour, Kapazität, Wartung, Bestand. Ein Test verlangt, dass keine Regelfamilie und keine Entscheidungsspalte ohne Eintrag bleibt. `space(model)` gibt für ein Modell jede offene Wahl als Szenario-Pfad mit heutigem Wert und Auswahl; ein Planer oder Agent ändert sie mit `apply`.
+
+| Familie | Frage | Regeln |
+|---|---|---|
+| `release` je Tokentyp | darf der Auftrag jetzt ins Werk? | `at_once`, `conwip`, `workload` (Arbeitsvorrat am Engpass), `before_due` (Vorlauf vor Termin) |
+| `lot` je Tokentyp | in wie vielen Losen? | `whole`, `split` (Größe), `parts` (Anzahl) |
+| `preempt` je Pool | darf Wartendes Laufendes unterbrechen? | `never`, `priority`; der Rest läuft später weiter |
+
+Was nicht freigegeben ist, steht als Zeile `backlog` im Log und im Zustand. Die Challenge-Probe „Eilauftrag unterbricht“ steht damit auf „geht“.
+
+### Ziel als Daten (N5)
+
+`Model.goal` steht in der Modelldatei: Kosten (Verspätung je Minute und je Auftrag, Bestand, Rüsten, Ausschuss, Minuten je Aktivität, Pool je Minute), Zielwerte (Termintreue, Ausbringung, Durchlaufzeit) und Horizont. `kpis`, `evaluate` und `rank` rechnen aus jedem Log im gleichen Format, also für Lauf, Plan und Ist gleich. Mit `fork` werden von „jetzt“ aus mehrere Regeln gerechnet und nach Kosten geordnet.
+
+### Lange Schlange (N13)
+
+Vorher bot jede Ankunft der Maschine die ganze Schlange neu an. Jetzt gilt: was nicht starten kann, hat gemeldet, worauf es wartet (Pool, Material, Schicht, Erweiterung), und wird angeboten, wenn sich das ändert. Eine Ankunft an einer Schlange, die ganz angeboten wurde und nicht starten konnte (`pool.settled`), wird allein angeboten.
+
+| Fall | vorher | jetzt |
+|---|---|---|
+| 3 000 Tokens stauen sich vor einer Maschine ohne Werkzeug | 2,25 s, 4,5 Mio. Versuche | 0,01 s, ein Versuch je Ankunft |
+| 30 000 Tokens | nicht gemessen | 0,06 s |
+| 10 000 Wartende laufen ab | wie jetzt | 1 s (Standardregel) bis 7 s (`weighted`): jeder Start fragt die Regel nach der ganzen Reihenfolge |
+
+Zwei Dinge gehören dazu. Eine Erweiterung, die auf Ankünfte wartet (Batch, Tour), antwortet `WAIT`; dann gilt die Schlange nicht als ausprobiert. Eine Policy, deren `sequence` Aufträge zurückhält (Plan, Linie in Perlenkette), sagt `holds_back`; eine eigene `sequence` gilt ohne Angabe als zurückhaltend, und der Kern lehnt eine ab, die „ordnet nur“ sagt und Aufträge weglässt.
+
+Geprüft ist das so: alle 338 Simulationen der Tests geben mit und ohne Abkürzung dasselbe Log, Zeile für Zeile (210 000 Zeilen); die Beispiele sind als Test dabei.
+
+Dabei gefunden und behoben: bei einem Teil-Ausfall mit mehreren gleichzeitig gestarteten Läufen hing es von der Lage im Speicher ab, welcher Lauf unterbrochen wurde. Derselbe Lauf gab in zwei Prozessen verschiedene Logs. Jetzt hält die zuletzt gestartete Arbeit an, und ein Test rechnet denselben Lauf in drei Prozessen.
+
+### Was offen ist
+
+| Thema | Stand |
+|---|---|
+| Reife | rund 6 500 Zeilen Bibliothek, 209 Tests in 4 s |
+| N13 | Ablaufen einer langen Schlange bleibt quadratisch. Weg: Regeln, die nur vom Token abhängen, geben einen Schlüssel an; die Schlange bleibt sortiert |
+| N4 | Überstunden als Regel, Lose zusammenführen, Wahl des Fahrzeugs als Daten |
+| N16 | Ereignisse je Sekunde und großes Modell als Test |
+| N6 bis N9, N14, N15, N18, N20, N21 | offen wie in Abschnitt 9 |
+| N17 | Mengenerhaltung fehlt |
 
 ---
 

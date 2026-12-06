@@ -90,7 +90,8 @@ class Pool:
     queue: list = field(default_factory=list, init=False)  # arrived demands, this pool is primary
     inbound: int = field(default=0, init=False)  # routed here, token still on its way
     waiters: dict = field(default_factory=dict, init=False)  # key -> callback, run on release
-    runs: set = field(default_factory=set, init=False)  # running work that holds this pool
+    settled: bool = field(default=False, init=False)  # the whole queue was offered and nothing could start
+    runs: dict = field(default_factory=dict, init=False)  # running work that holds this pool, in the order it started
     down: dict = field(default_factory=dict, init=False)  # reason -> since
     part: dict = field(default_factory=dict, init=False)  # reason -> [since, units, taken free, parked runs]
     calendar: Optional[tuple] = field(default=None, init=False)  # (period, on windows)

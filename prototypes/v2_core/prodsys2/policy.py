@@ -14,6 +14,17 @@ from .tables import Option, Pool, Token
 
 
 class Policy:
+    # True: ``sequence`` may leave demands out (hold them back until something the policy knows).
+    # The kernel then asks at every arrival; otherwise a new arrival at a pool whose queue
+    # could not start is offered alone, without asking for the order of the whole queue.
+    # A policy with a ``sequence`` of its own holds back unless it says that it only orders.
+    holds_back = False
+
+    def __init_subclass__(cls, **kw):
+        super().__init_subclass__(**kw)
+        if "sequence" in vars(cls) and "holds_back" not in vars(cls):
+            cls.holds_back = True
+
     def route(self, token: Token, options: list, sim) -> Option:
         """Which of several rows does the next op (default: least work in front)."""
         return min(options, key=lambda o: sim.load(o))
@@ -47,6 +58,8 @@ class Replay(Policy):
     which op where with which pools, and when.  Routing takes the planned
     pool; each pool takes its work in the planned order and (``strict``)
     not before the planned start."""
+
+    holds_back = True  # the next planned job only, and not before its time
 
     SKIP = {"release", "backlog", "travel", "setup", "down", "waiting", "blocked", "consume", "scrap"}
 

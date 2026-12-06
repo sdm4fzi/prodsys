@@ -346,6 +346,8 @@ class CarPlantPolicy(Policy):
     sequence; if it is not in the store yet, wait until the store holds
     ``window`` bodies, then take the earliest one."""
 
+    holds_back = True  # the line waits for the next body in sequence
+
     def __init__(self, resequence: bool, total: int, window: int = 8):
         self.resequence, self.total, self.window = resequence, total, window
         self.seen: set = set()

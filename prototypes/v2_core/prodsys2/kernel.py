@@ -232,7 +232,7 @@ class Sim(Availability, Material, Routing, Arrivals):
         run = Run(d, activity, pools, tuple(p.id for p in pools), duration, done, info,
                   also=also, site=site, origin=origin, swap=swap)
         for p in pools:
-            p.runs.add(run)
+            p.runs[run] = None
         run.paused = sum(1 for p in pools if p.down)
         if run.paused == 0:
             self.go(run)
@@ -247,7 +247,7 @@ class Sim(Availability, Material, Routing, Arrivals):
             return  # interrupted meanwhile
         self.record(run, run.info)
         for p in run.pools:
-            p.runs.discard(run)
+            p.runs.pop(run, None)
         run.done()
         if self.triggers:
             for p in run.pools:
@@ -328,13 +328,13 @@ class Sim(Availability, Material, Routing, Arrivals):
                 self.pools[pid].queue.append(d)
             for pid in alts:
                 if not d.started:
-                    self.dispatch(self.pools[pid])
+                    self.dispatch(self.pools[pid], d)
             return
         if opt.pull:  # stays where it is until the primary takes it
             d.arrived = True
             primary = self.pools[opt.claims[0][0]]
             primary.queue.append(d)
-            self.dispatch(primary)
+            self.dispatch(primary, d)
             return
         if opt.claims:  # visible to routing while the token is still on its way
             self.pools[opt.claims[0][0]].inbound += 1
@@ -346,7 +346,7 @@ class Sim(Availability, Material, Routing, Arrivals):
             primary = self.pools[d.opt.claims[0][0]]
             primary.inbound -= 1
             primary.queue.append(d)
-            self.dispatch(primary)
+            self.dispatch(primary, d)
         else:
             self.try_start(d, None)
 
@@ -387,7 +387,7 @@ class Sim(Availability, Material, Routing, Arrivals):
             self.pools[pid].queue.append(d)
         for pool in self.policy.movers(token, [self.pools[pid] for pid in d.alts], self):
             if not d.started:
-                self.dispatch(pool)
+                self.dispatch(pool, d)
 
     def landed(self, d: Demand) -> None:
         """A move is done: the token is at its target."""
@@ -401,17 +401,35 @@ class Sim(Availability, Material, Routing, Arrivals):
         d.then()
 
     # -- the firing rule -------------------------------------------------------------
-    def dispatch(self, pool: Pool) -> None:
-        """Offer a pool that has something free its waiting demands, in the order of the policy."""
+    def dispatch(self, pool: Pool, new: Optional[Demand] = None) -> None:
+        """Offer a pool that has something free its waiting demands, in the order of the policy.
+        ``new`` just arrived.  If the pool is ``settled`` - all of its queue was offered, and each
+        demand waits for something that tells the pool when it changes - only the new one is
+        offered: a long queue costs one try per arrival, not one per waiting demand."""
         if pool.free <= 0 or pool.down or not pool.queue:
             if pool.queue and not pool.down:
                 self.preempt(pool)  # urgent work may interrupt running work, if a rule says so
             return
-        for d in self.policy.sequence(pool, list(pool.queue), self):
+        if new is not None and pool.settled and not self.policy.holds_back:
+            answer = self.try_start(new, pool)
+            pool.settled = answer is False
+            if answer is True:  # something started: the pool looks at all of its queue again
+                self.dispatch(pool)
+            return
+        order = self.policy.sequence(pool, list(pool.queue), self)
+        quiet = len(order) == len(pool.queue)
+        if not quiet and not self.policy.holds_back:
+            raise ValueError(f"{type(self.policy).__name__}.sequence left demands out: it must say holds_back = True")
+        for d in order:
             if pool.free <= 0:
+                quiet = False
                 break
-            if not d.started and self.try_start(d, pool) is HOLD:
-                break
+            answer = d.started or self.try_start(d, pool)
+            if answer is not False:  # started, or it waits for what an extension knows (the next arrival, a time)
+                quiet = False
+                if answer is HOLD:
+                    break
+        pool.settled = quiet and len(order) == len(pool.queue)
 
     def pick(self, groups, site: str, key, retry: Callable, token: Optional[Token] = None):
         """One free, available pool per group, or None after registering ``retry``."""
@@ -428,8 +446,8 @@ class Sim(Availability, Material, Routing, Arrivals):
 
     def try_start(self, d: Demand, primary: Optional[Pool]):
         """The rule.  Returns True (started), False (waits, a retry is
-        registered) or HOLD (waits, and the primary must not start anything
-        else meanwhile)."""
+        registered), WAIT (an extension lets it wait and offers it again) or
+        HOLD (waits, and the primary must not start anything else meanwhile)."""
         if d.started:
             return False  # a retry that was registered at several pools
         token = d.token
@@ -443,10 +461,8 @@ class Sim(Availability, Material, Routing, Arrivals):
                 return HOLD
             for may_start in self.hooks["may_start"]:
                 answer = may_start(d, opt, primary)
-                if answer is HOLD:
-                    return HOLD
-                if answer is WAIT:
-                    return False
+                if answer is HOLD or answer is WAIT:
+                    return answer
             if d.alts and not move:  # a late-bound step: this pool would do it here
                 d.site = self.site_of(token, opt)
             if opt.mode is not None and primary.mode != opt.mode:

@@ -32,5 +32,5 @@ def test_the_challenge_probes_run_and_say_what_is_open():
     from examples import challenge
 
     verdicts = {p.__name__: p()[0] for p in challenge.PROBES if p is not challenge.long_queue}
-    assert verdicts == {"rush_order": "missing", "queue_time_limit": "missing", "worker_speed": "detour",
+    assert verdicts == {"rush_order": "works", "queue_time_limit": "missing", "worker_speed": "detour",
                         "alternative_plans": "detour", "traffic": "works", "batch_time_by_content": "missing"}

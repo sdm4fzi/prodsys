@@ -41,13 +41,15 @@ prodsys2/              the library
   catalog.py           the vocabulary as data: columns with role, rules, extensions; JSON Schema
   state.py             fork a run, the state as data, start from a state, the state a log gives
   audit.py             what must hold for every log (of a run, a plan, the shop floor)
+  decisions.py         every decision of a plant: its rule families and columns; the choices a model has
+  goal.py              the goal as data: KPIs, cost and targets from any log; rank alternatives
   v1/                  bridge to prodsys v1
     translate.py         ProductionSystemData -> Model
     events.py            log -> v1 event table (df_raw)
 schema/                model.schema.json, catalog.json: generated, a test fails when they are stale
 examples/              scenarios (use cases, review points, staged modelling, open challenges)
 tools/                 compare_v1.py, survey_v1.py (every v1 example against v2), export_viz.py
-tests/                 pytest, ~2.5 s; every simulation a test builds is audited
+tests/                 pytest, ~4 s; every simulation a test builds is audited
 viz/                   click dummy
 ```
 
@@ -158,6 +160,34 @@ Rules are data: `"spt"` or `{"rule": "min_load", "unit": "qty", "min": 20, "pati
 all or one per pool / token type. Positional columns have named fields in the file
 (`"batch": {"min": 2, "max": 4, "patience": 15}`).
 
+The decisions of a plant are a list, and so is what a model leaves open:
+
+```python
+from prodsys2.decisions import DECISIONS, space
+from prodsys2.goal import evaluate, rank
+
+DECISIONS        # release, lot, route, sequence, preempt, helper, batch, tour, capacity, maintenance, stock:
+                 # each with its rule families and columns
+space(model)     # every choice of this model as a scenario path with what it is now and what it could be:
+                 # {"decision": "sequence", "path": "rules.sequence[saw]", "now": "priority", "choices": [...]}
+```
+
+| Family | Asked | Rules |
+|---|---|---|
+| `release` (per token type) | may the order enter the plant now? | `at_once`, `conwip`, `workload` (at a bottleneck), `before_due` |
+| `lot` (per token type) | in how many lots? | `whole`, `split` (size), `parts` (number) |
+| `route`, `sequence`, `helper` | which row, which job next, which worker / tool / place | see `catalog()` |
+| `preempt` (per pool) | may waiting work interrupt running work? | `never`, `priority` (the rest goes on later) |
+
+The goal is part of the model file, and a log is judged against it - of a run, a plan or the shop floor:
+
+```python
+model.goal = {"cost": {"late": 2, "wip": 0.01, "setup": 5, "minute": {"process": 0.5}, "pool": {"saw": 1}},
+              "targets": {"on_time": 0.95, "output": {"door": 400}, "lead": {"door": 480}}}
+evaluate(model, sim)        # {"kpis": ..., "cost": {part: value}, "total": ..., "targets": ..., "met": bool}
+rank(model, {"edd": log_a, "campaign": log_b})   # alternatives, cheapest first (logs of forks of one run)
+```
+
 ## Extending
 
 | I want to ... | Do this | Kernel change |
@@ -187,6 +217,20 @@ subset of a closed list of hooks: `may_start, late_slot, started, phase_done, mo
 - two extensions act on the same pool or row without a test that names the combination
   (`extensions.TESTED`; the validator refuses such a model),
 - a column is added without a sentence and a role.
+
+## Cost and repeatability
+
+- A demand that cannot start says what it waits for (a pool, material, a shift, an extension) and is
+  offered again when that changes. An arrival at a pool whose queue could not start (`pool.settled`)
+  is therefore offered alone: 30 000 tokens piling up at a blocked machine cost 0.06 s, one try each.
+- A policy whose `sequence` leaves demands out (the plan that is followed, a line that waits for the
+  next body in sequence) is asked at every arrival: `Policy.holds_back`. A subclass with a `sequence`
+  of its own holds back unless it says that it only orders; the kernel refuses one that says so and
+  leaves work out.
+- Still quadratic: a long queue that runs off. Every start asks the rule for the order of the whole
+  queue (10 000 waiting at one machine: 1 s with the default rule, 7 s with `weighted`).
+- The same model and seed give the same log, row for row, in every process
+  (`tests/test_scale.py`): nothing is decided by where an object lies in memory.
 
 ## Conventions
 

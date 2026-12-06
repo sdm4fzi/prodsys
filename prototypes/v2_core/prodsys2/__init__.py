@@ -31,12 +31,16 @@ Where to look:
   catalog.py              the vocabulary as data: columns, rules, extensions; JSON Schema
   state.py                the state of a run as data: fork, save, start from it; the state a log gives
   audit.py                what must hold for every log: of a run, a plan, the shop floor
+  decisions.py            every decision of a plant; the choices a model leaves open
+  goal.py                 the goal as data: KPIs, cost and targets from any log; rank alternatives
   v1/                     v1 model -> tables, log -> v1 event table
 """
 
 from .analysis import DERIVED, accounts, mine_eligibility, mine_flow, mine_precedence, mine_routes, traces
 from .audit import audit, audit_log
+from .decisions import DECISIONS, space
 from .extensions import Extension
+from .goal import evaluate, kpis, rank
 from .kernel import Sim
 from .model import Model
 from .policy import Policy, Replay
@@ -46,7 +50,8 @@ from .tables import Option, Pool, Setup, Token
 from .time import Time
 
 __all__ = [
-    "DERIVED", "HOLD", "INF", "LOG_COLUMNS", "Demand", "Extension", "Model", "Option", "Policy", "Pool",
-    "Replay", "Run", "Setup", "Sim", "State", "Time", "Token", "accounts", "audit", "audit_log", "fork",
-    "mine_eligibility", "mine_flow", "mine_precedence", "mine_routes", "snapshot", "start", "state_at", "traces",
+    "DECISIONS", "DERIVED", "HOLD", "INF", "LOG_COLUMNS", "Demand", "Extension", "Model", "Option", "Policy",
+    "Pool", "Replay", "Run", "Setup", "Sim", "State", "Time", "Token", "accounts", "audit", "audit_log",
+    "evaluate", "fork", "kpis", "mine_eligibility", "mine_flow", "mine_precedence", "mine_routes", "rank",
+    "snapshot", "space", "start", "state_at", "traces",
 ]

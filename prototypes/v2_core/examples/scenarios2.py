@@ -417,6 +417,8 @@ class Consolidate(Nearest):
     """Departure rule of the trucks: goods wait at their origin until a
     load of ``fill`` pallets is there or the oldest has waited ``wait`` minutes."""
 
+    holds_back = True  # goods wait for a full load
+
     def __init__(self, fill=24, wait=600.0):
         self.fill, self.wait, self.wakes = fill, wait, {}
 
