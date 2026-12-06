@@ -143,6 +143,7 @@ class Model:
     services: list = field(default_factory=list)  # maintenance, charging: a token each time a pool was used so much
     reorders: list = field(default_factory=list)  # material that is ordered at a reorder point
     rules: dict = field(default_factory=dict)  # family -> rule, or family -> {key: rule}; see rules.py
+    goal: dict = field(default_factory=dict)  # what is good: costs and targets a log is measured by; see goal.py
     ext: dict = field(default_factory=dict)  # extension -> its settings; see extensions/
     handover: tuple = ("off_shift",)  # reasons at which a colleague of the same claim group takes over running work
     name: str = ""  # of the model
@@ -258,6 +259,7 @@ class Model:
             services=[Service(**{**s, "route": tuple(s["route"])}) for s in d.get("services", [])],
             reorders=[Reorder(**r) for r in d.get("reorders", [])],
             rules=dict(d.get("rules", {})),
+            goal=dict(d.get("goal", {})),
             ext=dict(d.get("ext", {})),
             handover=tuple(d.get("handover", ("off_shift",))),
             metric=d.get("metric", ""),

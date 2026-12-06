@@ -81,7 +81,7 @@ def test_a_new_column_is_a_decision():
     assert {f.name for f in dataclasses.fields(Model)} == {
         "pools", "options", "places", "setups", "slots", "out_slots", "links", "regions", "distances", "metric",
         "products", "sources", "orders", "stock", "calendars", "failures", "services", "reorders", "rules",
-        "ext", "handover", "name", "time_unit"}
+        "goal", "ext", "handover", "name", "time_unit"}
 
 
 def test_the_policy_has_no_method_per_extension():

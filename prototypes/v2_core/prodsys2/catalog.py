@@ -51,7 +51,7 @@ ROLES = {
         "failures.units", "time.mean", "time.piece", "time.dist", "time.sd", "time.cv", "time.samples"),
 }
 ROLE = {column: role for role, columns_ in ROLES.items() for column in columns_}
-MODEL_ROLES = {"rules": "decision", "ext": "fact", "distances": "assumption"}
+MODEL_ROLES = {"rules": "decision", "ext": "fact", "distances": "assumption", "goal": "goal"}
 
 CHANGES = ("a variant of a model is a list of changes: {'set': path, 'to': value}, {'unset': path}, "
            "{'add': table, 'row': {...}}, {'remove': path}; a path is table[key].column, "
@@ -116,16 +116,22 @@ def catalog() -> dict:
             "rules": {n: {"doc": _first(fn.__doc__), **({"parameters": parameters(fn)} if parameters(fn) else {})}
                       for n, fn in known.items()},
         }
+    from .decisions import DECISIONS
+    from .goal import PARTS as GOAL
     from .validate import CHECKS
 
     return {
         "schema": M.SCHEMA,
+        "goal": {part: dict(keys) if isinstance(keys, dict) else keys for part, keys in GOAL.items()},
         "roles": {"fact": "how the plant is", "decision": "what planning and control may choose",
+                  "goal": "what is good: the costs and targets a log is measured by",
                   "assumption": "estimated or measured, may be wrong"},
         "model": {f.name: _model_doc(f.name) for f in dataclasses.fields(M.Model)},
         "tables": tables,
         "distributions": list(DISTRIBUTIONS),
         "rules": rules,
+        "decisions": {name: {**d, "families": list(d["families"]), "columns": list(d["columns"])}
+                      for name, d in DECISIONS.items()},
         "extensions": {e.name: {"about": e.about, "columns": {t: list(c) for t, c in e.columns.items()},
                                 "settings": dict(e.settings), "activities": dict(e.activities),
                                 "rules": sorted(e.rules),
@@ -221,6 +227,13 @@ def schema() -> dict:
         "distances": {"type": "array", "description": "[place, place, distance]: " + cat["model"]["distances"]},
         "metric": {"enum": ["", "manhattan", "euclidean"], "description": cat["model"]["metric"]},
         "rules": {"type": "object", "properties": rules, "additionalProperties": False, "x-role": "decision"},
+        "goal": {"type": "object", "additionalProperties": False, "x-role": "goal", "description": cat["model"]["goal"],
+                 "properties": {
+                     "horizon": {"type": "number", "description": cat["goal"]["horizon"]},
+                     **{part: {"type": "object", "additionalProperties": False, "properties": {
+                         key: ({"type": "object", "additionalProperties": {"type": "number"}, "description": doc}
+                               if "->" in doc else {"type": "number", "description": doc})
+                         for key, doc in cat["goal"][part].items()}} for part in ("cost", "targets")}}},
         "ext": {"type": "object", "additionalProperties": False, "properties": {
             e.name: {"type": "object", "description": e.about, "additionalProperties": False,
                      "properties": {k: {"description": d} for k, d in e.settings.items()}}

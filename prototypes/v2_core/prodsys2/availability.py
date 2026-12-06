@@ -49,6 +49,30 @@ class Availability:
                         self.pools[pid].waiters[("swap", id(run))] = (
                             lambda run=run, pool=pool: self.substitute(run, pool))
 
+    def preempt(self, pool: Pool) -> None:
+        """Urgent work takes the place of running work (rule family "preempt"): the run stops, its
+        demand goes back to the head of the queue with the time that is left, and the urgent demand
+        starts on what the run gave back."""
+        rule = self.policy.rule("preempt", pool.id)
+        if rule is None or pool.part:
+            return
+        runs = [r for r in pool.runs if r.paused == 0 and r.activity == "process" and not r.also
+                and r.d.held[:1] == [pool] and not r.d.move and r.d.k == len(r.d.phases) - 1
+                and not (r.d.opt.phases or r.d.opt.transfer or r.d.opt.acquire)]
+        urgent = next((d for d in self.policy.sequence(pool, list(pool.queue), self) if not d.started), None)
+        run = rule(pool, urgent, runs, self) if runs and urgent is not None else None
+        if run is None or not self.pause(run):
+            return
+        d = run.d
+        for p in run.pools:  # given back without waking anybody: the urgent demand is first
+            p.runs.discard(run)
+            p.free += d.opt.units if p is pool else self.need(p, d.token)
+        d.sample, d.started, d.held, d.phases, d.k, d.alts, d.waiting = run.remaining, False, [], [], 0, None, -1
+        pool.queue.insert(0, d)
+        self.try_start(urgent, pool)
+        for p in run.pools:
+            self.wake(p)
+
     def _units_down(self, pool: Pool, reason: str, units: int) -> None:
         take = int(min(units, pool.free))
         parked = []

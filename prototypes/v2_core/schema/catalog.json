@@ -1,8 +1,26 @@
 {
  "schema": "prodsys2/1",
+ "goal": {
+  "cost": {
+   "late": "per minute an order is finished after its due date (an order that is still open: until the end)",
+   "late_order": "per order that is late",
+   "wip": "per piece and minute between release and finish",
+   "setup": "per changeover",
+   "scrap": "per scrapped piece",
+   "minute": "activity -> per minute of that activity (travel, setup, waiting, ...)",
+   "pool": "pool -> per unit and minute the pool is available (staff, rented equipment)"
+  },
+  "targets": {
+   "on_time": "share of the orders with a due date that are finished by it, at least",
+   "output": "token type -> finished tokens, at least",
+   "lead": "token type -> mean minutes from release to finish, at most"
+  },
+  "horizon": "the time the goal is measured over; default: the end of the log"
+ },
  "roles": {
   "fact": "how the plant is",
   "decision": "what planning and control may choose",
+  "goal": "what is good: the costs and targets a log is measured by",
   "assumption": "estimated or measured, may be wrong"
  },
  "model": {
@@ -25,6 +43,7 @@
   "services": "maintenance, charging: a token each time a pool was used so much",
   "reorders": "material that is ordered at a reorder point",
   "rules": "family -> rule, or family -> {key: rule}; see rules.py",
+  "goal": "what is good: costs and targets a log is measured by; see goal.py",
   "ext": "extension -> its settings; see extensions/",
   "handover": "reasons at which a colleague of the same claim group takes over running work",
   "name": "of the model",
@@ -726,6 +745,71 @@
     }
    }
   },
+  "release": {
+   "per": "token type",
+   "default": "at_once",
+   "rules": {
+    "at_once": {
+     "doc": "as soon as the order is there"
+    },
+    "conwip": {
+     "doc": "only while fewer than 'limit' tokens are in the plant (own_type: of its own type)",
+     "parameters": {
+      "limit": 10,
+      "own_type": false
+     }
+    },
+    "workload": {
+     "doc": "only while fewer than 'limit' released tokens still have work at 'pool' (the bottleneck)",
+     "parameters": {
+      "pool": "",
+      "limit": 5
+     }
+    },
+    "before_due": {
+     "doc": "'lead' minutes before its due date, not earlier",
+     "parameters": {
+      "lead": 0.0
+     }
+    }
+   }
+  },
+  "lot": {
+   "per": "token type",
+   "default": "whole",
+   "rules": {
+    "whole": {
+     "doc": "the order runs as one token"
+    },
+    "split": {
+     "doc": "lots of 'size' pieces, the rest as a smaller one",
+     "parameters": {
+      "size": 1
+     }
+    },
+    "parts": {
+     "doc": "'lots' lots of equal size",
+     "parameters": {
+      "lots": 2
+     }
+    }
+   }
+  },
+  "preempt": {
+   "per": "pool",
+   "default": "never",
+   "rules": {
+    "never": {
+     "doc": "running work is finished first"
+    },
+    "priority": {
+     "doc": "the first waiting demand interrupts the running work of lowest priority, if its own priority is at least 'by' higher; the interrupted work goes on later with what is left",
+     "parameters": {
+      "by": 1.0
+     }
+    }
+   }
+  },
   "bundle": {
    "per": "mover",
    "default": "same_origin",
@@ -772,6 +856,124 @@
      "doc": "pick up nearest first; deliver where a time window closes first, places without a window after them"
     }
    }
+  }
+ },
+ "decisions": {
+  "release": {
+   "about": "when an order enters the plant: at its date, by a WIP limit, by the load of the bottleneck, a lead time before it is due",
+   "families": [
+    "release"
+   ],
+   "columns": [
+    "orders.release",
+    "sources.limit"
+   ],
+   "plan": true
+  },
+  "lot": {
+   "about": "in how many pieces an order runs: lots at release, transfer lots between two steps",
+   "families": [
+    "lot"
+   ],
+   "columns": [
+    "orders.qty",
+    "products.qty",
+    "options.transfer"
+   ],
+   "plan": false,
+   "open": "lots are not merged again"
+  },
+  "route": {
+   "about": "which row does an op when several can: the machine, the variant, the alternative plan; bound at release of the step or late, when a pool gets free (pull)",
+   "families": [
+    "route"
+   ],
+   "columns": [
+    "options.pull"
+   ],
+   "plan": true
+  },
+  "sequence": {
+   "about": "what a pool takes next - by that also when it changes over (same_mode, weighted.setup) and when maintenance goes first (priority of the service token)",
+   "families": [
+    "sequence"
+   ],
+   "columns": [
+    "orders.priority",
+    "orders.due",
+    "products.priority",
+    "services.priority"
+   ],
+   "plan": true
+  },
+  "preempt": {
+   "about": "whether urgent work interrupts running work",
+   "families": [
+    "preempt"
+   ],
+   "columns": [],
+   "plan": false
+  },
+  "helper": {
+   "about": "which pool of a claim group helps: the nearest worker, the least used tool",
+   "families": [
+    "helper"
+   ],
+   "columns": [],
+   "plan": true
+  },
+  "batch": {
+   "about": "which tokens are worked together and how long a pool waits for more",
+   "families": [],
+   "columns": [
+    "options.batch"
+   ],
+   "plan": false
+  },
+  "tour": {
+   "about": "what a mover takes along, when it leaves and in which order it stops",
+   "families": [
+    "bundle",
+    "depart",
+    "stops"
+   ],
+   "columns": [
+    "pools.departs",
+    "orders.window"
+   ],
+   "plan": false,
+   "open": "which of several movers is asked first is code (Policy.movers)"
+  },
+  "capacity": {
+   "about": "how much of a pool there is, and when: units, shifts, the size of the night crew",
+   "families": [],
+   "columns": [
+    "pools.capacity",
+    "calendars.on",
+    "calendars.units"
+   ],
+   "plan": false,
+   "open": "overtime as a rule (work on when the backlog is high)"
+  },
+  "maintenance": {
+   "about": "after how much use a pool is serviced",
+   "families": [],
+   "columns": [
+    "services.pieces",
+    "services.minutes"
+   ],
+   "plan": false
+  },
+  "stock": {
+   "about": "what lies in stock at the start, and at which level how much is ordered",
+   "families": [],
+   "columns": [
+    "stock.qty",
+    "stock.tokens",
+    "reorders.point",
+    "reorders.qty"
+   ],
+   "plan": false
   }
  },
  "extensions": {
@@ -893,6 +1095,7 @@
   ],
   "activities": {
    "release": "a token enters the system (an instant)",
+   "backlog": "an order is there but release control holds it back (an instant; its release row follows)",
    "process": "work on a token: the phase of a row that has no name of its own",
    "setup": "changeover of the primary pool to the mode of the row",
    "move": "a token is carried to the site of its next op; info: the leg of the way, or the tour",
@@ -917,7 +1120,8 @@
   "flow": "Paced lines, late binding, atomic work.",
   "events": "Sources, orders, stock, calendars, failures, services: they name what exists.",
   "rules": "Rules are data: is every word a rule, every parameter one it takes?",
-  "extensions": "What the extensions find on their columns, and the settings of the model for them."
+  "extensions": "What the extensions find on their columns, and the settings of the model for them.",
+  "goal": "The goal: does it name costs and targets that exist, for pools, types and activities that exist?"
  },
  "changes": "a variant of a model is a list of changes: {'set': path, 'to': value}, {'unset': path}, {'add': table, 'row': {...}}, {'remove': path}; a path is table[key].column, e.g. pools[agv].capacity, options[cut@saw].duration.mean, rules.sequence[saw]"
 }

@@ -17,7 +17,7 @@ from __future__ import annotations
 from collections import defaultdict
 
 EPS = 1e-6
-NO_HOLD = ("down", "late", "release", "consume", "scrap")  # rows that name a pool without holding a unit
+NO_HOLD = ("down", "late", "release", "backlog", "consume", "scrap")  # rows that name a pool without holding a unit
 
 
 def audit_log(log: list[tuple], capacity: dict[str, float], now: float | None = None) -> list[str]:

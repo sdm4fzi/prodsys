@@ -20,6 +20,7 @@ LOG_COLUMNS = ("t0", "t1", "activity", "op", "site", "token", "type", "order", "
 # ("process" if it gives none); an extension declares the ones it adds.
 ACTIVITIES = {
     "release": "a token enters the system (an instant)",
+    "backlog": "an order is there but release control holds it back (an instant; its release row follows)",
     "process": "work on a token: the phase of a row that has no name of its own",
     "setup": "changeover of the primary pool to the mode of the row",
     "move": "a token is carried to the site of its next op; info: the leg of the way, or the tour",

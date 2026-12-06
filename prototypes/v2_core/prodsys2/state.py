@@ -173,6 +173,8 @@ def snapshot(sim) -> State:
         row = _token(t)
         row["doing"] = doing.get(t.id) or {"held": True}  # between two steps: waits for a helper, is blocked, rides
         state.tokens.append(row)
+    for t in sim.backlog:  # there, but release control holds it back
+        state.tokens.append({**_token(t), "doing": {"backlog": True}})
     state.tokens.sort(key=lambda r: (r["doing"].get("since", sim.t), r["id"]))
     material = {c[0] for options in sim.elig.values() for o in options for c in o.consumes}
     for t in [t for typ, tokens in sim.stock.items() if typ in material for t in tokens] + list(reserved.values()):
@@ -192,6 +194,26 @@ def snapshot(sim) -> State:
         if reason in state.pools.get(pid, {}).get("down", {}):
             state.pools[pid]["down"][reason] = max(back - sim.t, 0.0)
     return state
+
+
+def open_rows(sim) -> list[tuple]:
+    """What is going on in a simulation right now, as rows without an end (``t1 = None``): work and
+    transports in progress, pools that are down.  ``sim.log + open_rows(sim)`` is the log as the shop
+    floor would report it at this moment."""
+    out = []
+    for pool in sim.pools.values():
+        for run in pool.runs:
+            for d in (run.d, *run.also):
+                tok = d.token
+                row = (run.t0, None, run.activity, d.opt.op, run.site or d.target or d.site, tok.id, tok.type,
+                       tok.order, run.ids, d.n or tok.qty, "")
+                if run.paused == 0 and row not in out:
+                    out.append(row)
+        for reason, t0 in pool.down.items():
+            out.append((t0, None, "down", reason, pool.at or "", "", "", None, (pool.id,), 0, reason))
+        for reason, rec in pool.part.items():
+            out.append((rec[0], None, "down", reason, pool.at or "", "", "", None, (pool.id,), rec[1], reason))
+    return out
 
 
 def state_at(model, log: list[tuple], t: float) -> State:
@@ -233,7 +255,10 @@ def state_at(model, log: list[tuple], t: float) -> State:
 
     for t0, t1, activity, op, site, token, typ, order, pools, qty, info in rows:
         running = t1 is None or t1 > t
-        if activity == "release":
+        if activity == "backlog":
+            tokens[token] = {"id": token, "type": typ, "at": site, "qty": qty, **({"order": order} if order else {}),
+                             "doing": {"backlog": True, "since": t0}}
+        elif activity == "release":
             tokens[token] = {"id": token, "type": typ, "at": site, "qty": qty, **({"order": order} if order else {}),
                              "doing": {"waits_for": "", "since": t0}}
             state.released[typ] = state.released.get(typ, 0) + 1
@@ -284,10 +309,17 @@ def state_at(model, log: list[tuple], t: float) -> State:
             opt = primary_of.get((op, pools[0]))
             if opt is not None and opt.mode is not None:
                 state.pools.setdefault(pools[0], {})["mode"] = opt.mode
+    orders = {o.id: o for o in model.orders}
+    said = ("due", "priority") + tuple(col for e in REGISTRY for col in e.columns.get("Token", ()))
     for tid, tok in tokens.items():
         if tid in gone:
             continue
         product = model.products.get(tok["type"])
+        order = orders.get(tid) or orders.get(tid.rsplit(".", 1)[0])  # the order, or the order a lot is of
+        for name in said:  # what the log does not say about a token, the model does
+            value = getattr(order, name, None) or (getattr(product, name, None) if name == "priority" else None)
+            if value:
+                tok[name] = list(value) if isinstance(value, tuple) else value
         route = list(product.route) if product is not None else []
         for op, _t0, opt, info in done_ops.get(tid, ()):
             if route and route[0] == op:
@@ -370,6 +402,10 @@ def start(model, state: State, seed: int = 0, deterministic: bool = False, polic
     waiting = []
     for tok, row in tokens:  # first what is in work: it holds its pools before anything else asks for them
         doing = row.get("doing", {})
+        if doing.get("backlog"):
+            sim.backlog.append(tok)
+            continue
+        sim.tokens[tok.id] = tok
         if not (_ride(sim, tok, doing) if doing.get("activity") in MOVING else _resume(sim, tok, doing)):
             if doing.get("activity") or doing.get("held"):
                 what = f"{doing['activity']} {doing['op']}" if doing.get("activity") else "what it was in"
@@ -379,6 +415,8 @@ def start(model, state: State, seed: int = 0, deterministic: bool = False, polic
                 waiting.append(tok)
     for tok in waiting:  # then what waits, in the order it has waited
         sim.advance(tok)
+    if sim.backlog:
+        sim.after(0.0, sim.readmit)
     return sim
 
 

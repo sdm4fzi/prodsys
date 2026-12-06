@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from collections import Counter, defaultdict
 
-DERIVED = {"release", "move", "travel", "setup", "down", "waiting", "blocked", "consume", "scrap"}
+DERIVED = {"release", "backlog", "move", "travel", "setup", "down", "waiting", "blocked", "consume", "scrap"}
 
 
 def mine_eligibility(log: list[tuple]) -> dict[tuple, tuple[int, float]]:

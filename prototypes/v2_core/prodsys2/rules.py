@@ -11,7 +11,10 @@ one rule for everything, or per key with "*" as the default.  A model file
 names its rules this way, so a person, an optimiser or an agent changes the
 control of a plant by changing a word or a number.
 
-The families of the kernel are here.  An extension brings the families of
+The families of the kernel are here: which row does an op ("route"), what a
+pool takes next ("sequence"), which helper ("helper"), when an order enters
+the plant ("release"), in how many lots ("lot"), whether urgent work
+interrupts running work ("preempt").  An extension brings the families of
 its own decisions (``Extension.rules``): a tour brings "bundle", "stops"
 and "depart".  Anything that cannot be said this way is a ``Policy``
 subclass.
@@ -100,9 +103,74 @@ HELPER = {
                        lambda p, site, sim, taken: taken.get(p.id, 0)),
 }
 
-CORE = {"route": ROUTE, "sequence": SEQUENCE, "helper": HELPER}
+
+
+def _ahead(sim, pool: str) -> int:
+    """Released tokens that still have work at the pool."""
+    ops = {o.op for options in sim.elig.values() for o in options if o.claims and o.claims[0][0] == pool}
+    return sum(1 for t in sim.tokens.values()
+               if any(n.split("#")[0] in ops for n in (t.route[t.i:] if t.graph is None else set(t.graph) - t.done)))
+
+
+def _conwip(token, sim, limit: int = 10, own_type: bool = False):
+    return (sum(1 for t in sim.tokens.values() if t.type == token.type) if own_type else len(sim.tokens)) < limit
+
+
+def _workload(token, sim, pool: str = "", limit: int = 5):
+    if _ahead(sim, pool) < limit:
+        return True
+    sim.pools[pool].waiters["release"] = lambda: sim.after(0.0, sim.readmit)  # asked again when it has done one
+    return False
+
+
+def _before_due(token, sim, lead: float = 0.0):
+    start = sim.t if token.due is None else token.due - lead
+    return True if sim.t >= start - 1e-9 else start
+
+
+def _split(token, sim, size: int = 1):
+    full, rest = divmod(token.qty, max(size, 1))
+    return [size] * int(full) + ([rest] if rest else [])
+
+
+def _parts(token, sim, lots: int = 2):
+    lots = max(1, min(int(lots), int(token.qty)))
+    return [token.qty // lots + (1 if k < token.qty % lots else 0) for k in range(lots)]
+
+
+def _by_priority(pool, d, runs, sim, by: float = 1.0):
+    low = min(runs, key=lambda r: (r.d.token.priority, -r.t0))
+    return low if d.token.priority >= low.d.token.priority + by else None
+
+
+# (token, sim) -> True: it enters the plant now; False: it waits in the backlog and is asked again when
+# a token leaves the plant; a time: asked again then
+RELEASE = {
+    "at_once": rule("as soon as the order is there", lambda token, sim: True),
+    "conwip": rule("only while fewer than 'limit' tokens are in the plant (own_type: of its own type)", _conwip),
+    "workload": rule("only while fewer than 'limit' released tokens still have work at 'pool' (the bottleneck)",
+                     _workload),
+    "before_due": rule("'lead' minutes before its due date, not earlier", _before_due),
+}
+
+# (token, sim) -> the quantities of the lots an order runs in, or None: as one token
+LOT = {
+    "whole": rule("the order runs as one token", lambda token, sim: None),
+    "split": rule("lots of 'size' pieces, the rest as a smaller one", _split),
+    "parts": rule("'lots' lots of equal size", _parts),
+}
+
+# (pool, urgent demand, runs that can be interrupted, sim) -> the run to interrupt, or None
+PREEMPT = {
+    "never": rule("running work is finished first", lambda pool, d, runs, sim: None),
+    "priority": rule("the first waiting demand interrupts the running work of lowest priority, if its own "
+                     "priority is at least 'by' higher; the interrupted work goes on later with what is left",
+                     _by_priority),
+}
+
+CORE = {"route": ROUTE, "sequence": SEQUENCE, "helper": HELPER, "release": RELEASE, "lot": LOT, "preempt": PREEMPT}
 KEYED_BY = {"route": "token type", "sequence": "pool", "helper": "", "bundle": "mover", "stops": "mover",
-            "depart": "mover"}
+            "depart": "mover", "release": "token type", "lot": "token type", "preempt": "pool"}
 DEFAULT = {"route": "least_work", "sequence": "priority", "helper": "nearest"}
 
 

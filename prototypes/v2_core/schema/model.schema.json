@@ -713,6 +713,346 @@
       }
      ]
     },
+    "release": {
+     "description": "one rule, or a rule per token type ('*' = all others); default: at_once",
+     "anyOf": [
+      {
+       "anyOf": [
+        {
+         "enum": [
+          "at_once",
+          "conwip",
+          "workload",
+          "before_due"
+         ]
+        },
+        {
+         "type": "object",
+         "description": "as soon as the order is there",
+         "properties": {
+          "rule": {
+           "const": "at_once"
+          }
+         },
+         "required": [
+          "rule"
+         ],
+         "additionalProperties": false
+        },
+        {
+         "type": "object",
+         "description": "only while fewer than 'limit' tokens are in the plant (own_type: of its own type)",
+         "properties": {
+          "rule": {
+           "const": "conwip"
+          },
+          "limit": {},
+          "own_type": {}
+         },
+         "required": [
+          "rule"
+         ],
+         "additionalProperties": false
+        },
+        {
+         "type": "object",
+         "description": "only while fewer than 'limit' released tokens still have work at 'pool' (the bottleneck)",
+         "properties": {
+          "rule": {
+           "const": "workload"
+          },
+          "pool": {},
+          "limit": {}
+         },
+         "required": [
+          "rule"
+         ],
+         "additionalProperties": false
+        },
+        {
+         "type": "object",
+         "description": "'lead' minutes before its due date, not earlier",
+         "properties": {
+          "rule": {
+           "const": "before_due"
+          },
+          "lead": {}
+         },
+         "required": [
+          "rule"
+         ],
+         "additionalProperties": false
+        }
+       ]
+      },
+      {
+       "type": "object",
+       "additionalProperties": {
+        "anyOf": [
+         {
+          "enum": [
+           "at_once",
+           "conwip",
+           "workload",
+           "before_due"
+          ]
+         },
+         {
+          "type": "object",
+          "description": "as soon as the order is there",
+          "properties": {
+           "rule": {
+            "const": "at_once"
+           }
+          },
+          "required": [
+           "rule"
+          ],
+          "additionalProperties": false
+         },
+         {
+          "type": "object",
+          "description": "only while fewer than 'limit' tokens are in the plant (own_type: of its own type)",
+          "properties": {
+           "rule": {
+            "const": "conwip"
+           },
+           "limit": {},
+           "own_type": {}
+          },
+          "required": [
+           "rule"
+          ],
+          "additionalProperties": false
+         },
+         {
+          "type": "object",
+          "description": "only while fewer than 'limit' released tokens still have work at 'pool' (the bottleneck)",
+          "properties": {
+           "rule": {
+            "const": "workload"
+           },
+           "pool": {},
+           "limit": {}
+          },
+          "required": [
+           "rule"
+          ],
+          "additionalProperties": false
+         },
+         {
+          "type": "object",
+          "description": "'lead' minutes before its due date, not earlier",
+          "properties": {
+           "rule": {
+            "const": "before_due"
+           },
+           "lead": {}
+          },
+          "required": [
+           "rule"
+          ],
+          "additionalProperties": false
+         }
+        ]
+       }
+      }
+     ]
+    },
+    "lot": {
+     "description": "one rule, or a rule per token type ('*' = all others); default: whole",
+     "anyOf": [
+      {
+       "anyOf": [
+        {
+         "enum": [
+          "whole",
+          "split",
+          "parts"
+         ]
+        },
+        {
+         "type": "object",
+         "description": "the order runs as one token",
+         "properties": {
+          "rule": {
+           "const": "whole"
+          }
+         },
+         "required": [
+          "rule"
+         ],
+         "additionalProperties": false
+        },
+        {
+         "type": "object",
+         "description": "lots of 'size' pieces, the rest as a smaller one",
+         "properties": {
+          "rule": {
+           "const": "split"
+          },
+          "size": {}
+         },
+         "required": [
+          "rule"
+         ],
+         "additionalProperties": false
+        },
+        {
+         "type": "object",
+         "description": "'lots' lots of equal size",
+         "properties": {
+          "rule": {
+           "const": "parts"
+          },
+          "lots": {}
+         },
+         "required": [
+          "rule"
+         ],
+         "additionalProperties": false
+        }
+       ]
+      },
+      {
+       "type": "object",
+       "additionalProperties": {
+        "anyOf": [
+         {
+          "enum": [
+           "whole",
+           "split",
+           "parts"
+          ]
+         },
+         {
+          "type": "object",
+          "description": "the order runs as one token",
+          "properties": {
+           "rule": {
+            "const": "whole"
+           }
+          },
+          "required": [
+           "rule"
+          ],
+          "additionalProperties": false
+         },
+         {
+          "type": "object",
+          "description": "lots of 'size' pieces, the rest as a smaller one",
+          "properties": {
+           "rule": {
+            "const": "split"
+           },
+           "size": {}
+          },
+          "required": [
+           "rule"
+          ],
+          "additionalProperties": false
+         },
+         {
+          "type": "object",
+          "description": "'lots' lots of equal size",
+          "properties": {
+           "rule": {
+            "const": "parts"
+           },
+           "lots": {}
+          },
+          "required": [
+           "rule"
+          ],
+          "additionalProperties": false
+         }
+        ]
+       }
+      }
+     ]
+    },
+    "preempt": {
+     "description": "one rule, or a rule per pool ('*' = all others); default: never",
+     "anyOf": [
+      {
+       "anyOf": [
+        {
+         "enum": [
+          "never",
+          "priority"
+         ]
+        },
+        {
+         "type": "object",
+         "description": "running work is finished first",
+         "properties": {
+          "rule": {
+           "const": "never"
+          }
+         },
+         "required": [
+          "rule"
+         ],
+         "additionalProperties": false
+        },
+        {
+         "type": "object",
+         "description": "the first waiting demand interrupts the running work of lowest priority, if its own priority is at least 'by' higher; the interrupted work goes on later with what is left",
+         "properties": {
+          "rule": {
+           "const": "priority"
+          },
+          "by": {}
+         },
+         "required": [
+          "rule"
+         ],
+         "additionalProperties": false
+        }
+       ]
+      },
+      {
+       "type": "object",
+       "additionalProperties": {
+        "anyOf": [
+         {
+          "enum": [
+           "never",
+           "priority"
+          ]
+         },
+         {
+          "type": "object",
+          "description": "running work is finished first",
+          "properties": {
+           "rule": {
+            "const": "never"
+           }
+          },
+          "required": [
+           "rule"
+          ],
+          "additionalProperties": false
+         },
+         {
+          "type": "object",
+          "description": "the first waiting demand interrupts the running work of lowest priority, if its own priority is at least 'by' higher; the interrupted work goes on later with what is left",
+          "properties": {
+           "rule": {
+            "const": "priority"
+           },
+           "by": {}
+          },
+          "required": [
+           "rule"
+          ],
+          "additionalProperties": false
+         }
+        ]
+       }
+      }
+     ]
+    },
     "bundle": {
      "description": "one rule, or a rule per mover ('*' = all others); default: same_origin",
      "anyOf": [
@@ -990,6 +1330,82 @@
    },
    "additionalProperties": false,
    "x-role": "decision"
+  },
+  "goal": {
+   "type": "object",
+   "additionalProperties": false,
+   "x-role": "goal",
+   "description": "what is good: costs and targets a log is measured by; see goal.py",
+   "properties": {
+    "horizon": {
+     "type": "number",
+     "description": "the time the goal is measured over; default: the end of the log"
+    },
+    "cost": {
+     "type": "object",
+     "additionalProperties": false,
+     "properties": {
+      "late": {
+       "type": "number",
+       "description": "per minute an order is finished after its due date (an order that is still open: until the end)"
+      },
+      "late_order": {
+       "type": "number",
+       "description": "per order that is late"
+      },
+      "wip": {
+       "type": "number",
+       "description": "per piece and minute between release and finish"
+      },
+      "setup": {
+       "type": "number",
+       "description": "per changeover"
+      },
+      "scrap": {
+       "type": "number",
+       "description": "per scrapped piece"
+      },
+      "minute": {
+       "type": "object",
+       "additionalProperties": {
+        "type": "number"
+       },
+       "description": "activity -> per minute of that activity (travel, setup, waiting, ...)"
+      },
+      "pool": {
+       "type": "object",
+       "additionalProperties": {
+        "type": "number"
+       },
+       "description": "pool -> per unit and minute the pool is available (staff, rented equipment)"
+      }
+     }
+    },
+    "targets": {
+     "type": "object",
+     "additionalProperties": false,
+     "properties": {
+      "on_time": {
+       "type": "number",
+       "description": "share of the orders with a due date that are finished by it, at least"
+      },
+      "output": {
+       "type": "object",
+       "additionalProperties": {
+        "type": "number"
+       },
+       "description": "token type -> finished tokens, at least"
+      },
+      "lead": {
+       "type": "object",
+       "additionalProperties": {
+        "type": "number"
+       },
+       "description": "token type -> mean minutes from release to finish, at most"
+      }
+     }
+    }
+   }
   },
   "ext": {
    "type": "object",

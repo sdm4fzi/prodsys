@@ -125,6 +125,9 @@ def test_a_run_started_from_a_stored_state_ends_as_the_run_that_went_on(tmp_path
     second = start(shop(), state, deterministic=True)
     assert second.approximations == []  # work and transports in progress go on with the time that is left
     assert second.t == 30 and second.open == 12  # seven in the plant, five orders still to come
+    what = lambda s: sorted(({**r, "doing": {k: v for k, v in r["doing"].items() if k != "since"}} for r in s.tokens),
+                            key=lambda r: r["id"])
+    assert what(snapshot(second)) == what(state)  # the state of the new run is the state it began in
     second.run()
     work = lambda sim, t: sorted((r["token"], r["op"], r["t1"]) for r in rows(sim, "process") if r["t1"] > t)
     assert work(second, 30) == work(whole, 30) and second.finished["p"] == 12 == whole.finished["p"]
@@ -234,6 +237,27 @@ def test_what_is_not_continued_is_said():
     assert len(again.approximations) == 2 and "process bake is not continued" in again.approximations[0]
     again.run()
     assert again.finished["p"] == 4 and [r["t0"] for r in rows(again, token="o0", op="bake")] == [4]  # baked again
+
+
+def test_the_backlog_and_what_the_orders_say_are_part_of_the_state():
+    """Orders that release control holds back are in the state; priority and due date come back from the model."""
+    m = shop(rules={"release": {"p": {"rule": "conwip", "limit": 3}}, "sequence": {"*": "edd"}})
+    for i, o in enumerate(m.orders):
+        o.due, o.priority = 400.0 - 10 * i, float(i % 3)
+    whole = m.build(deterministic=True)
+    whole.run()
+    first = m.build(deterministic=True)
+    first.run(until=42)
+    live, read = snapshot(first), state_at(m, whole.log, 42)
+    held = lambda s: [r["id"] for r in s.tokens if r["doing"].get("backlog")]
+    assert held(live) == held(read) and len(held(live)) >= 3
+    said = lambda s: sorted((r["id"], r.get("due"), r.get("priority", 0)) for r in s.tokens)
+    assert said(live) == said(read)
+    for state in (live, read):
+        again = start(m, state, deterministic=True)
+        again.run()
+        ends = lambda sim: sorted((r["token"], r["op"], r["t1"]) for r in rows(sim, "process") if r["t1"] > 42)
+        assert ends(again) == ends(whole) and again.finished["p"] == 12
 
 
 def test_buffer_places_are_part_of_the_state():

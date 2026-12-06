@@ -48,7 +48,7 @@ class Replay(Policy):
     pool; each pool takes its work in the planned order and (``strict``)
     not before the planned start."""
 
-    SKIP = {"release", "travel", "setup", "down", "waiting", "blocked", "consume", "scrap"}
+    SKIP = {"release", "backlog", "travel", "setup", "down", "waiting", "blocked", "consume", "scrap"}
 
     def __init__(self, plan: list[tuple], strict: bool = False):
         self.strict = strict

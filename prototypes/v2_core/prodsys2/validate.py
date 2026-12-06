@@ -414,6 +414,7 @@ def events(c: Context) -> None:
 
 def rules(c: Context) -> None:
     """Rules are data: is every word a rule, every parameter one it takes?"""
+    from .extensions import REGISTRY
     from .rules import KEYED_BY, families, problems, specs
 
     m = c.m
@@ -433,6 +434,15 @@ def rules(c: Context) -> None:
                         c.warn(w, f"no token type {key!r}: the rule is never asked")
                 elif key not in c.pools:
                     c.warn(w, f"no pool {key!r}: the rule is never asked")
+            name, given = (spec, {}) if isinstance(spec, str) else (spec.get("rule"), spec)
+            if family == "release" and name == "workload" and given.get("pool") not in c.pools:
+                c.error(w, f"workload: pool {given.get('pool')!r} does not exist; name the pool whose work is counted")
+            if family == "preempt" and name != "never" and key in c.pools:
+                by = sorted({e.name for e in REGISTRY for kind, what in e.touches(c)
+                             if (kind, what) == ("pool", key) or (kind == "row" and any(
+                                 c.name(o) == what and c.primary(o) is c.pools[key] for o in m.options))})
+                if by:
+                    c.warn(w, f"work that an extension runs ({', '.join(by)}) is not interrupted")
 
 
 def extensions(c: Context) -> None:
@@ -456,7 +466,18 @@ def extensions(c: Context) -> None:
                 + (", ".join(sorted(" + ".join(sorted(pair)) for pair in TESTED)) or "none"))
 
 
-CHECKS = (pools, claims, times, routes, moves, modes, quantities, flow, events, rules, extensions)
+def goal(c: Context) -> None:
+    """The goal: does it name costs and targets that exist, for pools, types and activities that exist?"""
+    from .goal import problems
+    from .runtime import ACTIVITIES
+
+    m = c.m
+    activities = set(ACTIVITIES) | {a for o in m.options for a, *_ in o.phases}
+    for where, text in problems(m.goal, set(c.pools), set(m.products), activities):
+        c.error(where, text)
+
+
+CHECKS = (pools, claims, times, routes, moves, modes, quantities, flow, events, rules, extensions, goal)
 
 
 def check(model: Model) -> list[Finding]:

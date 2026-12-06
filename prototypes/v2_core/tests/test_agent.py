@@ -255,4 +255,4 @@ def test_what_limits_the_output(build):
 
 
 def test_every_family_of_rules_has_a_default_and_is_listed():
-    assert set(families()) == {"route", "sequence", "helper", "bundle", "depart", "stops"}
+    assert set(families()) == {"route", "sequence", "helper", "release", "lot", "preempt", "bundle", "depart", "stops"}

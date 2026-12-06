@@ -7,6 +7,7 @@ state the simulation keeps on the row while it runs.
 
 from __future__ import annotations
 
+import copy
 from dataclasses import dataclass, field
 from typing import Callable, Optional
 
@@ -185,3 +186,11 @@ class Token:
     # a tour delivers it between ``window[0]`` and ``window[1]``
     window: Optional[tuple] = None
     due: Optional[float] = None  # for rules (earliest due date) and for the on-time share
+
+    def lot(self, id: str, qty: int) -> "Token":
+        """A lot of this token as a token of its own, before the token has begun its route."""
+        new = copy.copy(self)
+        new.id, new.qty, new.order = id, qty, self.order or self.id
+        new.route, new.graph = list(self.route), dict(self.graph) if self.graph is not None else None
+        new.children, new.holds, new.done, new.busy, new.held_n = [], [], set(), set(), {}
+        return new

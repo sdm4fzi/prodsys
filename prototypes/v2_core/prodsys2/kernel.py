@@ -84,6 +84,8 @@ class Sim(Availability, Material, Routing, Arrivals):
         self.fired = 0
         self.open = 0  # released tokens that have not finished their route
         self.tokens: dict[str, Token] = {}  # ... and which they are
+        self.backlog: list[Token] = []  # orders that release control holds back
+        self.admit_at: set = set()  # times at which it is asked again
         self.stock: dict[str, list[Token]] = defaultdict(list)  # finished tokens by type
         self.stock_waiters: dict[str, dict] = defaultdict(dict)
         self.finished: dict[str, int] = defaultdict(int)
@@ -352,6 +354,8 @@ class Sim(Availability, Material, Routing, Arrivals):
         self.open -= 1
         self.tokens.pop(token.id, None)
         self.finished[token.type] += 1
+        if self.backlog:
+            self.after(0.0, self.readmit)
         self.give_back(token)
         self.stock[token.type].append(token)
         rec = self.reorders.get(token.type)
@@ -400,6 +404,8 @@ class Sim(Availability, Material, Routing, Arrivals):
     def dispatch(self, pool: Pool) -> None:
         """Offer a pool that has something free its waiting demands, in the order of the policy."""
         if pool.free <= 0 or pool.down or not pool.queue:
+            if pool.queue and not pool.down:
+                self.preempt(pool)  # urgent work may interrupt running work, if a rule says so
             return
         for d in self.policy.sequence(pool, list(pool.queue), self):
             if pool.free <= 0:

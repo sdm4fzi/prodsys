@@ -1,7 +1,11 @@
 """Where tokens come from: planned releases, sources, service by use.
 
+An order that is there enters the plant at once - or, where the model has
+rules for it, in several lots ("lot") and only when release control lets it
+in ("release"); until then it waits in the backlog.
+
 Part of ``Sim`` (mixin).  Uses from the kernel: ``after``, ``dur``,
-``advance``, ``need``, ``seize``, ``log``, ``triggers``.
+``advance``, ``need``, ``seize``, ``log``, ``triggers``, ``policy``.
 """
 
 from __future__ import annotations
@@ -17,9 +21,38 @@ class Arrivals:
     def release(self, token: Token, counted: bool = False) -> None:
         if not counted:
             self.open += 1
-        self.log.append((self.t, self.t, "release", "", token.at, token.id, token.type,
-                         token.order, (), token.qty, ""))
+        lot = self.policy.rule("lot", token.type)
+        sizes = lot(token, self) if lot else None
+        if not sizes or len(sizes) < 2:
+            self.admit(token)
+            return
+        self.open += len(sizes) - 1  # the order runs through the plant in several lots
+        for k, qty in enumerate(sizes):
+            self.admit(token.lot(f"{token.id}.{k + 1}", qty))
+
+    def admit(self, token: Token, waited: bool = False) -> None:
+        """The token enters the plant, or waits in the backlog until release control lets it in."""
+        admit = self.policy.rule("release", token.type)
+        answer = admit(token, self) if admit else True
+        row = (self.t, self.t, "release", "", token.at, token.id, token.type, token.order, (), token.qty, "")
+        if answer is not True:  # release control: it waits in the backlog
+            if not waited:
+                self.backlog.append(token)
+                self.log.append(row[:2] + ("backlog",) + row[3:])
+            if answer is not False and answer not in self.admit_at:  # a time: asked again then
+                self.admit_at.add(answer)
+                self.after(answer - self.t, self.readmit, answer)
+            return
+        if waited:
+            self.backlog.remove(token)
+        self.log.append(row)
         self.advance(token)
+
+    def readmit(self, at: float | None = None) -> None:
+        """Ask release control again for everything in the backlog, in the order it came."""
+        self.admit_at.discard(at)
+        for token in list(self.backlog):
+            self.admit(token, True)
 
     def release_at(self, t: float, token: Token) -> None:
         """Planned release (order date, delivery date of a supplier part)."""

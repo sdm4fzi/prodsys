@@ -127,6 +127,8 @@ class Material:
         self.open -= 1
         self.tokens.pop(token.id, None)
         self.scrapped[token.type] += 1
+        if self.backlog:
+            self.after(0.0, self.readmit)
         self.drop_slot(token)
         self.give_back(token)
 
