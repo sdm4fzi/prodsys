@@ -13,6 +13,10 @@ from .runtime import EPS, Demand
 from .tables import Option, Pool, Token
 
 
+def by_priority(pool, d, sim):
+    return -d.token.priority
+
+
 class Policy:
     # True: ``sequence`` may leave demands out (hold them back until something the policy knows).
     # The kernel then asks at every arrival; otherwise a new arrival at a pool whose queue
@@ -24,6 +28,8 @@ class Policy:
         super().__init_subclass__(**kw)
         if "sequence" in vars(cls) and "holds_back" not in vars(cls):
             cls.holds_back = True
+        if "sequence" in vars(cls) and "key" not in vars(cls):
+            cls.key = lambda self, pool: None  # an own sequence is asked at every pass unless it gives its key
 
     def route(self, token: Token, options: list, sim) -> Option:
         """Which of several rows does the next op (default: least work in front)."""
@@ -34,6 +40,14 @@ class Policy:
         if any(d.token.priority for d in demands):
             return sorted(demands, key=lambda d: -d.token.priority)  # stable: FIFO within a priority
         return demands
+
+    def key(self, pool: Pool):
+        """If ``sequence`` is a sort by a value of the demand that does not change while it waits
+        and the pool stays in its mode: that value, as ``(pool, demand, sim) -> value`` (lowest first,
+        first come first served within one).  The pool then keeps its queue in this order - it sorts
+        again when its mode changes - and does not ask for ``sequence``.
+        None: the order depends on more of the state, ``sequence`` is asked at every pass."""
+        return by_priority
 
     def started(self, pool: Optional[Pool], d: Demand, sim) -> None:
         pass

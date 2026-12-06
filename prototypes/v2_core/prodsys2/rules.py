@@ -26,7 +26,7 @@ import functools
 import inspect
 import random
 
-from .policy import Policy
+from .policy import Policy, by_priority
 
 INF = float("inf")
 
@@ -34,6 +34,18 @@ INF = float("inf")
 def rule(doc: str, fn):
     """A rule function with the sentence the catalog shows for it."""
     fn.__doc__ = doc
+    return fn
+
+
+def by(doc: str, key):
+    """A sequence rule that sorts by a value of the waiting demand which does not change while it
+    waits and the pool stays in its mode: ``(pool, demand, sim, **parameters) -> value``.  The pool
+    keeps its queue in this order (``Policy.key``)."""
+
+    def fn(pool, ds, sim, **params):
+        return sorted(ds, key=lambda d: key(pool, d, sim, **params))
+
+    fn.__doc__, fn.key, fn.__signature__ = doc, key, inspect.signature(key)  # the parameters are the key's
     return fn
 
 
@@ -49,15 +61,12 @@ def _target_queue(sim, d):
     return len(sim.pools[d.target].queue) if d.target in sim.pools else 0
 
 
-def _weighted(pool, ds, sim, priority: float = 0.0, due: float = 0.0, work: float = 0.0,
+def _weighted(pool, d, sim, priority: float = 0.0, due: float = 0.0, work: float = 0.0,
               waited: float = 0.0, setup: float = 0.0):
-    def score(d):
-        o = _opt(d, pool)
-        return (work * o.duration.expected(d.token.qty) + (due * d.token.due if d.token.due is not None else 0.0)
-                - priority * d.token.priority - waited * (sim.t - d.t)
-                + (setup if o.mode not in (None, pool.mode) else 0.0))
-
-    return sorted(ds, key=score)
+    o = _opt(d, pool)  # who waits longer exists longer: "- waited x minutes waiting" orders like "+ waited x since"
+    return (work * o.duration.expected(d.token.qty) + (due * d.token.due if d.token.due is not None else 0.0)
+            - priority * d.token.priority + waited * d.t
+            + (setup if o.mode not in (None, pool.mode) else 0.0))
 
 
 # (options, sim, rng) -> the option that performs the next op of a token
@@ -70,21 +79,20 @@ ROUTE = {
                                    lambda options, sim, rng: min(rng.sample(options, len(options)), key=sim.load)),
 }
 
-# (pool, demands, sim) -> the demands in the order they are offered to the pool
+# (pool, demands, sim) -> the demands in the order they are offered to the pool.  ``by``: the order is a
+# sort by a value that stays as it is while a demand waits; ``rule``: the order depends on the state
 SEQUENCE = {
-    "fifo": rule("first come, first served", lambda pool, ds, sim: ds),
-    "lifo": rule("last come, first served", lambda pool, ds, sim: ds[::-1]),
-    "priority": rule("highest priority first, first come first served within one",
-                     lambda pool, ds, sim: sorted(ds, key=lambda d: -d.token.priority)),
-    "spt": rule("shortest work first",
-                lambda pool, ds, sim: sorted(ds, key=lambda d: _opt(d, pool).duration.expected(d.token.qty))),
-    "edd": rule("earliest due date first", lambda pool, ds, sim: sorted(ds, key=_due)),
-    "same_mode": rule("campaign: what needs no changeover first",
-                      lambda pool, ds, sim: sorted(ds, key=lambda d: _opt(d, pool).mode not in (None, pool.mode))),
-    "weighted": rule("lowest score first: work x minutes + due x due date - priority x priority "
-                     "- waited x minutes waiting + setup if it needs a changeover", _weighted),
-    "shortest_trip": rule("mover: the shortest loaded trip first", lambda pool, ds, sim: sorted(
-        ds, key=lambda d: sim.dist(d.site, d.target) if d.target else 0.0)),
+    "fifo": by("first come, first served", lambda pool, d, sim: 0),
+    "lifo": by("last come, first served", lambda pool, d, sim: -d.no),
+    "priority": by("highest priority first, first come first served within one", by_priority),
+    "spt": by("shortest work first", lambda pool, d, sim: _opt(d, pool).duration.expected(d.token.qty)),
+    "edd": by("earliest due date first", lambda pool, d, sim: _due(d)),
+    "same_mode": by("campaign: what needs no changeover first",
+                    lambda pool, d, sim: _opt(d, pool).mode not in (None, pool.mode)),
+    "weighted": by("lowest score first: work x minutes + due x due date - priority x priority "
+                   "- waited x minutes waiting + setup if it needs a changeover", _weighted),
+    "shortest_trip": by("mover: the shortest loaded trip first",
+                        lambda pool, d, sim: sim.dist(d.site, d.target) if d.target else 0.0),
     "nearest_origin": rule("mover: the nearest pick-up first",
                            lambda pool, ds, sim: sorted(ds, key=lambda d: sim.dist(pool.at, d.site))),
     "nearest_origin_shortest_target_queue": rule(
@@ -95,12 +103,12 @@ SEQUENCE = {
         lambda pool, ds, sim: sorted(ds, key=lambda d: (sim.dist(pool.at, d.site), -_target_queue(sim, d)))),
 }
 
-# (pool, site, sim, times taken so far) -> the free pool of a claim group with the lowest value is taken
+# (pool, site, sim, times it was taken so far) -> the free pool of a claim group with the lowest value is taken
 HELPER = {
     "nearest": rule("the nearest one", lambda p, site, sim, taken: sim.dist(p.at, site) if p.at else 0.0),
     "first": rule("as declared: the order of the group is a preference", lambda p, site, sim, taken: 0),
     "least_used": rule("the one that was taken least often: spreads the work",
-                       lambda p, site, sim, taken: taken.get(p.id, 0)),
+                       lambda p, site, sim, taken: taken),  # what was taken, not what was only asked for
 }
 
 
@@ -217,7 +225,11 @@ def resolve(family: str, spec):
         raise ValueError(f"{family}: {found[0]}")
     if isinstance(spec, str):
         return families()[family][spec]
-    return functools.partial(families()[family][spec["rule"]], **{k: v for k, v in spec.items() if k != "rule"})
+    base, params = families()[family][spec["rule"]], {k: v for k, v in spec.items() if k != "rule"}
+    fn = functools.partial(base, **params)
+    if getattr(base, "key", None) is not None:
+        fn.key = functools.partial(base.key, **params)
+    return fn
 
 
 class Rules(Policy):
@@ -231,7 +243,6 @@ class Rules(Policy):
             for _key, spec in specs(value):
                 resolve(family, spec)  # fails early, with the names that exist
         self.rng = random.Random(seed)
-        self.taken: dict[str, int] = {}
         self.cache: dict = {}
 
     def set(self, family: str, value) -> None:
@@ -260,8 +271,9 @@ class Rules(Policy):
     def sequence(self, pool, demands, sim):
         return self.rule("sequence", pool.id)(pool, demands, sim)
 
+    def key(self, pool):
+        return getattr(self.rule("sequence", pool.id), "key", None)
+
     def helper(self, free, site, token, sim):
         value = self.rule("helper")
-        p = min(free, key=lambda p: value(p, site, sim, self.taken))
-        self.taken[p.id] = self.taken.get(p.id, 0) + 1
-        return p
+        return min(free, key=lambda p: value(p, site, sim, p.taken))

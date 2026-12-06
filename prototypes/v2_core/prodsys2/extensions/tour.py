@@ -180,7 +180,8 @@ class Tour(Extension):
         """The move and what would ride along with it, as far as it fits."""
         size = lambda e: {k: units(e.token, k) for k in truck.load}
         on, out = size(d), [d]
-        waiting = [e for e in truck.queue if e is not d and e.target is not None and not e.started]
+        waiting = sorted((e for e in truck.queue if e is not d and e.target is not None and not e.started),
+                         key=lambda e: e.no)  # as they came
         for e in self.rule("bundle", truck.id)(truck, d, waiting, self.sim):
             s = size(e)
             if e.started or any(on[k] + s[k] > truck.load[k] + 1e-9 for k in on):
@@ -209,7 +210,7 @@ class Tour(Extension):
                 e.new_slot, e.slot_n = pool, n
             e.started, e.opt, e.n = True, e.alts[truck.id], e.token.qty
             for pid in e.alts:
-                sim.pools[pid].queue.remove(e)
+                sim.dequeue(sim.pools[pid], e)
             riders.append(e)
             sim.policy.started(truck, e, sim)
         self.count += 1

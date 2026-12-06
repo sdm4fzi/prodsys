@@ -19,7 +19,7 @@ How to read this file (top to bottom is the life of a demand):
   runs          one activity in progress, written to the log when it ends
   token life    demand -> arrive -> finish
   move          the derived move
-  the rule      dispatch -> try_start -> phase -> complete -> step
+  the rule      try_start -> phase -> complete -> step
 
 Beside it (mixins of ``Sim``, one topic each):
 
@@ -27,6 +27,7 @@ Beside it (mixins of ``Sim``, one topic each):
   material.py       consumed material, transfer lots, scrap, reorder point
   routing.py        next op of a token: sequence or precedence graph
   arrivals.py       release, sources, service by use
+  queues.py         the queue of a pool: its order, and what is offered when (dispatch)
 
 Everything that is more than the rule (paced line, conveyor, tour, batch,
 paths with traffic, ...) is an extension: see ``extensions/__init__.py`` for
@@ -47,13 +48,14 @@ from .extensions import HOOKS, Extension, needed
 from .layout import Layout
 from .material import Material
 from .policy import Policy
+from .queues import Queues
 from .routing import Routing
 from .runtime import EPS, HOLD, WAIT, Count, Demand, Log, Run
 from .tables import Option, Pool, Setup, Token
 from .time import Time
 
 
-class Sim(Availability, Material, Routing, Arrivals):
+class Sim(Availability, Material, Routing, Arrivals, Queues):
     def __init__(self, pools, options, places, setups=None, slots=None, out_slots=None,
                  links=(), policy=None, seed=0, deterministic=False, regions=None,
                  handover=("off_shift",), extensions=None, distances=None, metric="manhattan", ext=None):
@@ -85,6 +87,9 @@ class Sim(Availability, Material, Routing, Arrivals):
         self.open = 0  # released tokens that have not finished their route
         self.tokens: dict[str, Token] = {}  # ... and which they are
         self.backlog: list[Token] = []  # orders that release control holds back
+        self.joined = Count()  # demands that joined a queue: first come, first served
+        self.lacking = None  # claim group the last try lacked, if any token would lack it (queues.py)
+        self.preempting = False  # running work is being interrupted (availability.py)
         self.admit_at: set = set()  # times at which it is asked again
         self.stock: dict[str, list[Token]] = defaultdict(list)  # finished tokens by type
         self.stock_waiters: dict[str, dict] = defaultdict(dict)
@@ -190,6 +195,7 @@ class Sim(Availability, Material, Routing, Arrivals):
 
     def seize(self, pool: Pool, n: float = 1) -> None:
         pool.free -= n
+        pool.taken, pool.settled = pool.taken + 1, False  # with fewer units, what waited may now hold the pool
         used = pool.capacity - pool.free
         if used > pool.peak:
             pool.peak = used
@@ -325,7 +331,7 @@ class Sim(Availability, Material, Routing, Arrivals):
         if alts:  # late binding: waits at every pool that could do it, the first free one takes it
             d.arrived, d.alts = True, alts
             for pid in alts:
-                self.pools[pid].queue.append(d)
+                self.enqueue(self.pools[pid], d)
             for pid in alts:
                 if not d.started:
                     self.dispatch(self.pools[pid], d)
@@ -333,7 +339,7 @@ class Sim(Availability, Material, Routing, Arrivals):
         if opt.pull:  # stays where it is until the primary takes it
             d.arrived = True
             primary = self.pools[opt.claims[0][0]]
-            primary.queue.append(d)
+            self.enqueue(primary, d)
             self.dispatch(primary, d)
             return
         if opt.claims:  # visible to routing while the token is still on its way
@@ -345,7 +351,7 @@ class Sim(Availability, Material, Routing, Arrivals):
         if d.opt.claims:
             primary = self.pools[d.opt.claims[0][0]]
             primary.inbound -= 1
-            primary.queue.append(d)
+            self.enqueue(primary, d)
             self.dispatch(primary, d)
         else:
             self.try_start(d, None)
@@ -384,7 +390,7 @@ class Sim(Availability, Material, Routing, Arrivals):
         d = Demand(token, options[0], at, target=target, then=then, arrived=True, slot=slot,
                    alts={o.claims[0][0]: o for o in options}, t=self.t)
         for pid in d.alts:
-            self.pools[pid].queue.append(d)
+            self.enqueue(self.pools[pid], d)
         for pool in self.policy.movers(token, [self.pools[pid] for pid in d.alts], self):
             if not d.started:
                 self.dispatch(pool, d)
@@ -401,48 +407,38 @@ class Sim(Availability, Material, Routing, Arrivals):
         d.then()
 
     # -- the firing rule -------------------------------------------------------------
-    def dispatch(self, pool: Pool, new: Optional[Demand] = None) -> None:
-        """Offer a pool that has something free its waiting demands, in the order of the policy.
-        ``new`` just arrived.  If the pool is ``settled`` - all of its queue was offered, and each
-        demand waits for something that tells the pool when it changes - only the new one is
-        offered: a long queue costs one try per arrival, not one per waiting demand."""
-        if pool.free <= 0 or pool.down or not pool.queue:
-            if pool.queue and not pool.down:
-                self.preempt(pool)  # urgent work may interrupt running work, if a rule says so
-            return
-        if new is not None and pool.settled and not self.policy.holds_back:
-            answer = self.try_start(new, pool)
-            pool.settled = answer is False
-            if answer is True:  # something started: the pool looks at all of its queue again
-                self.dispatch(pool)
-            return
-        order = self.policy.sequence(pool, list(pool.queue), self)
-        quiet = len(order) == len(pool.queue)
-        if not quiet and not self.policy.holds_back:
-            raise ValueError(f"{type(self.policy).__name__}.sequence left demands out: it must say holds_back = True")
-        for d in order:
-            if pool.free <= 0:
-                quiet = False
-                break
-            answer = d.started or self.try_start(d, pool)
-            if answer is not False:  # started, or it waits for what an extension knows (the next arrival, a time)
-                quiet = False
-                if answer is HOLD:
-                    break
-        pool.settled = quiet and len(order) == len(pool.queue)
-
     def pick(self, groups, site: str, key, retry: Callable, token: Optional[Token] = None):
-        """One free, available pool per group, or None after registering ``retry``."""
-        picked = []
-        for group in groups:
-            free = [p for p in map(self.pools.__getitem__, group)
-                    if not p.down and p.free > 0 and (p.unit is None or p.free >= self.need(p, token) - EPS)]
+        """One free, available pool per group, or None after registering ``retry``.
+        ``self.lacking``: the group that has none, if every other token had got the same answer."""
+        picked, chose = [], False
+        for i, group in enumerate(groups):
+            free = [p for p in map(self.pools.__getitem__, group)  # a pool counts once per group it is picked for
+                    if not p.down and p.free > picked.count(p) and (
+                        p.unit is None or p.free >= self.need(p, token) * (1 + picked.count(p)) - EPS)]
             if not free:
-                for pid in group:
+                found = self.match(groups, token) if picked else None  # an earlier group may have taken its pool
+                if found:
+                    return found
+                for pid in (pid for g in groups for pid in g) if picked else group:
                     self.pools[pid].waiters[key] = retry
+                if not chose and all(self.pools[pid].unit is None for g in groups[: i + 1] for pid in g):
+                    self.lacking = group  # nothing counted in pieces or area, no choice among several
                 return None
+            chose = chose or len(free) > 1
             picked.append(free[0] if len(free) == 1 else self.policy.helper(free, site, token, self))
         return picked
+
+    def match(self, groups, token: Optional[Token], picked: tuple = ()) -> Optional[list]:
+        """One pool per group, none more often than it has units free - in the declared order,
+        when the first choice of a group took what a later group needs."""
+        if len(picked) == len(groups):
+            return list(picked)
+        for p in map(self.pools.__getitem__, groups[len(picked)]):
+            if not p.down and p.free >= max(self.need(p, token), 1) * (1 + picked.count(p)) - EPS:
+                found = self.match(groups, token, picked + (p,))
+                if found:
+                    return found
+        return None
 
     def try_start(self, d: Demand, primary: Optional[Pool]):
         """The rule.  Returns True (started), False (waits, a retry is
@@ -499,9 +495,9 @@ class Sim(Availability, Material, Routing, Arrivals):
         if d.alts:
             d.opt = opt
             for pid in d.alts:
-                self.pools[pid].queue.remove(d)
+                self.dequeue(self.pools[pid], d)
         elif primary is not None:
-            primary.queue.remove(d)
+            self.dequeue(primary, d)
         if primary is not None:
             self.seize(primary, opt.units)
             d.held.append(primary)

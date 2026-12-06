@@ -25,7 +25,7 @@ from prodsys2.validate import check, errors
 
 PKG = Path(prodsys2.__file__).parent
 # the part every model runs through: it must not know what an extension is about
-CORE = ("kernel", "availability", "material", "routing", "arrivals", "layout", "policy", "rules", "runtime",
+CORE = ("kernel", "availability", "material", "routing", "arrivals", "queues", "layout", "policy", "rules", "runtime",
         "time", "tables", "explain", "analysis", "validate", "scenario", "state")
 OWNED = {col for e in REGISTRY for cols in e.columns.values() for col in cols}
 
@@ -86,8 +86,8 @@ def test_a_new_column_is_a_decision():
 
 def test_the_policy_has_no_method_per_extension():
     """A decision of an extension is a rule family (``Policy.rule``), not a new method of every policy."""
-    assert {n for n, v in vars(Policy).items() if callable(v)} == {"route", "sequence", "started", "movers",
-                                                                    "helper", "rule"}
+    assert {n for n, v in vars(Policy).items() if callable(v)} == {"route", "sequence", "key", "started",
+                                                                    "movers", "helper", "rule"}
 
 
 @pytest.mark.parametrize("ext", REGISTRY, ids=lambda e: e.name)
@@ -237,3 +237,16 @@ def test_the_audit_finds_what_must_never_be_in_a_log(build):
     sim.pools["m"].free = 2
     assert audit(sim) == ["pool m: 2 units free of 1"]
     sim.pools["m"].free = 1
+
+
+def test_only_queues_changes_a_queue():
+    """A queue is kept in the order of its rule, with a lane per option beside it: whoever lets a
+    demand join or leave goes through ``enqueue`` / ``dequeue`` (extensions too)."""
+    changing = {"append", "insert", "remove", "pop", "sort", "clear", "extend"}
+    for path in sorted(PKG.rglob("*.py")):
+        if path.name == "queues.py":
+            continue
+        for node in ast.walk(ast.parse(path.read_text())):
+            if (isinstance(node, ast.Attribute) and node.attr in changing and isinstance(node.value, ast.Attribute)
+                    and node.value.attr in ("queue", "lanes")):
+                raise AssertionError(f"{path.name} line {node.lineno} changes a queue directly")

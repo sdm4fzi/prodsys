@@ -19,6 +19,7 @@ Where to look:
   material.py             consumed material, transfer lots, scrap, reorder point
   routing.py              next op: sequence or precedence graph
   arrivals.py             release, sources, service by use
+  queues.py               the queue of a pool: its order, and what is offered when
   extensions/             everything beyond the rule: paced line, conveyor, tour, batch, paths
                           (one file each: manifest + hooks, see its docstring)
   rules.py                the decisions as data: a word, or a word with parameters

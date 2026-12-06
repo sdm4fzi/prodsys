@@ -312,10 +312,10 @@ Richtig und beizubehalten: Modell als Tabellen; alles Belegbare ist ein Pool (da
 | N10 | Benannte Felder statt Positionslisten | `batch=(3, 5, "order", 25)`, `departs=(300,)`, `consumes`, `phases` | benannte Felder im Modell und in der Datei. Vor dem Festschreiben des Schemas entscheiden | ✔ benannte Felder in der Datei für `batch`, `departs`, `window`, `consumes`, `produces`, `phases`, `branch` und Kalenderfenster. Der Leser nimmt beide Formen, der Kern rechnet mit Tupeln |
 | N11 | Nicht getestete Kombinationen lehnt der Prüfer ab | Warnung („Takt mit Transferlos ist nicht definiert“) | Matrix der Kombinationen von Erweiterungen: getestet oder Fehler | ✔ `extensions.TESTED`: zwei Erweiterungen auf demselben Pool oder derselben Zeile sind ein Prüffehler, bis ein Test die Kombination nennt. Getestet ist Wege mit Tour |
 | N12 | Regeln als Daten sind der Normalfall, Code die gekennzeichnete Ausnahme | `Rules` und `Policy` nebeneinander | ein Modell mit Code-Regel ist als „nicht übertragbar“ markiert: nicht in der Datei, nicht für einen schnellen Kern, nicht für N6 | ✔ `validate.code_in(sim)` nennt Code-Regeln und `Option.then`. Regeln mit Parametern sind Daten; `weighted` deckt die üblichen Gewichtungen ohne Code |
-| N13 | Lange Warteschlangen kosten nicht quadratisch | jede Ankunft bietet die ganze Schlange neu an: 3 000 wartende Tokens brauchen 2 s | nur anbieten, was starten kann; Reihenfolge nicht bei jedem Ereignis neu sortieren | ◐ eine Ankunft an einer Schlange, die nicht starten kann, wird allein angeboten: 3 000 Wartende 0,01 s statt 2,25 s, 30 000 in 0,06 s. Offen: beim Ablaufen der Schlange fragt jeder Start die Regel nach der Reihenfolge der ganzen Schlange (10 000 Wartende an einer Maschine: 1 s bis 7 s) |
+| N13 | Lange Warteschlangen kosten nicht quadratisch | jede Ankunft bietet die ganze Schlange neu an: 3 000 wartende Tokens brauchen 2 s | nur anbieten, was starten kann; Reihenfolge nicht bei jedem Ereignis neu sortieren | ✓ eine Ankunft an einer Schlange, die nicht starten kann, wird allein angeboten; die Schlange bleibt in der Reihenfolge ihrer Regel sortiert; ein Durchgang überspringt Aufträge, denen derselbe Pool fehlt. 10 000 Wartende: Aufstauen 0,04 s, Ablaufen 0,1 s, zwei Maschinen mit einem Werker 0,14 s statt 28 s. Einzeln gefragt wird weiter bei spät gebundenen Aufträgen, Transporten, Material, in Modellen mit Erweiterungen und bei Regeln nach Fahrzeugposition |
 | N14 | Viele Läufe parallel, Ergebnis mit Streuung | ein Lauf je Aufruf | Experimente: Modell, Zustand, Änderungen, Seeds; Läufe in mehreren Prozessen; Kennzahl mit Vertrauensbereich; getrennte Zufallsströme | ○ |
 | N15 | Log skaliert | Liste im Speicher | Ablage in Spaltenform, wahlweise fortlaufend geschrieben; Detailgrad wählbar | ○ |
-| N16 | Leistung ist getestet | Einzelmessungen | feste Lastfälle mit Schranke als Test (Ereignisse je Sekunde, großes Modell, lange Schlange) | ◐ `tests/test_scale.py`: lange Schlange mit Schranke in Versuchen je Ankunft und in Zeit. Ereignisse je Sekunde und großes Modell fehlen |
+| N16 | Leistung ist getestet | Einzelmessungen | feste Lastfälle mit Schranke als Test (Ereignisse je Sekunde, großes Modell, lange Schlange) | ◐ `tests/test_scale.py`: Aufstauen, Ablaufen, zwei Maschinen mit einem Werker und gemischte Arbeiten mit Schranke in Versuchen je Token und in Zeit. Ereignisse je Sekunde und großes Modell fehlen |
 | N17 | Invarianten des Logs | einzelne Tests | Prüfer für jedes Log: kein Pool über Kapazität, kein Token an zwei Orten, Mengen bleiben erhalten. Läuft in jedem Test mit | ◐ `audit.py` läuft in jedem Test auf jeder gebauten Simulation: Intervalle, Pool über Kapazität, Token an zwei Orten, Pool-Zustand. Mengenerhaltung fehlt |
 | N18 | Grobplanung auf denselben Tabellen | nein | Zeitscheiben statt Ereignisse; Zuordnung zwischen grober und feiner Ebene, damit ein Grobplan den Feinplan begrenzt | ○ |
 | N19 | Formate sind der Vertrag | `prodsys2/1` für das Modell | Versionen und Umstellungsregel für Modell, Zustand, Plan, Log und Ziel. Der Kern ist offen, Planung kann außerhalb liegen | ◐ `prodsys2/1` für das Modell, `prodsys2.state/1` für den Zustand, JSON Schema erzeugt; keine Umstellungsregel |
@@ -781,26 +781,47 @@ Was nicht freigegeben ist, steht als Zeile `backlog` im Log und im Zustand. Die 
 
 ### Lange Schlange (N13)
 
-Vorher bot jede Ankunft der Maschine die ganze Schlange neu an. Jetzt gilt: was nicht starten kann, hat gemeldet, worauf es wartet (Pool, Material, Schicht, Erweiterung), und wird angeboten, wenn sich das ändert. Eine Ankunft an einer Schlange, die ganz angeboten wurde und nicht starten konnte (`pool.settled`), wird allein angeboten.
+Vorher bot jede Ankunft der Maschine die ganze Schlange neu an, und jeder Start ließ die Regel die ganze Schlange neu ordnen. Jetzt kostet eine Schlange, was in ihr geschieht, nicht ihre Länge. Wie angeboten wird, steht jetzt in `prodsys2/queues.py`; `kernel.py` behält die Regel.
 
-| Fall | vorher | jetzt |
+| Ersparnis | Wie |
+|---|---|
+| Eine Ankunft wird allein angeboten | Was nicht starten kann, hat gemeldet, worauf es wartet (Pool, Material, Schicht, Erweiterung), und wird angeboten, wenn sich das ändert. Hat die ganze Schlange nicht starten können (`pool.settled`), wird nur die Ankunft gefragt |
+| Die Schlange bleibt sortiert | Eine Reihenfolgeregel ist ein Wert des wartenden Auftrags (`Policy.key`): Priorität, Termin, kürzeste Arbeit, „braucht kein Rüsten“, gewichtete Summe. Ein Start sieht auf den Kopf der Schlange. Neu sortiert wird, wenn die Regel wechselt (Was-wäre-wenn), der Pool seinen Rüstzustand wechselt oder nach `sim.resort()` |
+| Ein Durchgang fragt nicht mehr als nötig | Aufträge mit derselben Option bilden eine Spur. Fehlt einem ein Pool, der jedem Token dieser Option fehlen würde, wird der Rest der Spur übersprungen |
+
+| 10 000 Tokens | vorher | jetzt |
 |---|---|---|
-| 3 000 Tokens stauen sich vor einer Maschine ohne Werkzeug | 2,25 s, 4,5 Mio. Versuche | 0,01 s, ein Versuch je Ankunft |
-| 30 000 Tokens | nicht gemessen | 0,06 s |
-| 10 000 Wartende laufen ab | wie jetzt | 1 s (Standardregel) bis 7 s (`weighted`): jeder Start fragt die Regel nach der ganzen Reihenfolge |
+| stauen sich vor einer Maschine ohne Werkzeug | 3 000: 2,25 s | 0,04 s (3 000: 0,01 s) |
+| laufen danach ab, Regel `priority` / `edd` / `weighted` | 1,0 s / 1,8 s / 9,1 s | 0,09 s / 0,09 s / 0,11 s |
+| zwei Maschinen, ein Werker | 28 s | 0,14 s |
+| drei Maschinen, zwei Arbeiten, zwei Werker, `edd` | 11 s (schon mit den ersten beiden Ersparnissen) | 0,2 s |
+
+Mit 30 000 Tokens bleiben alle Fälle unter einer Sekunde.
+
+Das sind Ersparnisse, keine Entscheidungen. `Sim.shortcuts = False` fragt in jedem Durchgang jeden Wartenden, und das Log ist dasselbe, Zeile für Zeile. Geprüft ist das dreifach: alle Simulationen der Tests gegen den Stand vor der Änderung, alle Beispiele mit und ohne Abkürzungen (Test), und Werke aus dem Zufallsgenerator mit und ohne Abkürzungen (150 als Test, 12 000 einmalig: 4,6 Mio. Log-Zeilen, kein Unterschied, kein Befund der Prüfung, 17 statt 39 Mio. Startversuche): Maschinengruppen an zwei Orten, geteilte Werker und Werkzeuge, die ausfallen, Rüsten, Material, Transport mit Pufferplatz, Eilaufträge, Freigaberegel, jede Reihenfolgeregel.
+
+Was weiter einzeln gefragt wird: Aufträge, die mehr sind als ihre Option (spät gebunden, Transporte, Material zu holen), alle Pools eines Modells mit einer Erweiterung, die über Starts entscheidet (Batch, Tour, Taktlinie, Band, Wege), eine Policy mit eigener `sequence` und Regeln nach Fahrzeugposition (`nearest_origin`).
 
 Zwei Dinge gehören dazu. Eine Erweiterung, die auf Ankünfte wartet (Batch, Tour), antwortet `WAIT`; dann gilt die Schlange nicht als ausprobiert. Eine Policy, deren `sequence` Aufträge zurückhält (Plan, Linie in Perlenkette), sagt `holds_back`; eine eigene `sequence` gilt ohne Angabe als zurückhaltend, und der Kern lehnt eine ab, die „ordnet nur“ sagt und Aufträge weglässt.
 
-Geprüft ist das so: alle 338 Simulationen der Tests geben mit und ohne Abkürzung dasselbe Log, Zeile für Zeile (210 000 Zeilen); die Beispiele sind als Test dabei.
+### Was der Zufallstest gefunden hat
 
-Dabei gefunden und behoben: bei einem Teil-Ausfall mit mehreren gleichzeitig gestarteten Läufen hing es von der Lage im Speicher ab, welcher Lauf unterbrochen wurde. Derselbe Lauf gab in zwei Prozessen verschiedene Logs. Jetzt hält die zuletzt gestartete Arbeit an, und ein Test rechnet denselben Lauf in drei Prozessen.
+Der Vergleich „mit gegen ohne Abkürzungen“ findet jede Stelle, an der ein Auftrag starten könnte und niemand ihn fragt. Er hat fünf Fehler gezeigt, drei davon älter als diese Runde:
+
+| Fehler | Herkunft | Behoben |
+|---|---|---|
+| Bei einem Teil-Ausfall mit gleichzeitig gestarteten Läufen hing es von der Lage im Speicher ab, welcher Lauf anhält; derselbe Lauf gab in zwei Prozessen verschiedene Logs | älter | die zuletzt gestartete Arbeit hält an; ein Test rechnet denselben Lauf in drei Prozessen |
+| Ein Auftrag, der zwei Werker aus einer Gruppe braucht, nahm denselben zweimal | älter | ein Pool zählt je Gruppe einmal; passt die erste Wahl nicht, wird jede Aufteilung probiert |
+| Die Helfer-Regel `least_used` zählte auch erfolglose Versuche | älter | sie zählt, was genommen wurde (`Pool.taken`) |
+| Die Unterbrechung (N4) hielt laufende Arbeit an, auch wenn der Eilauftrag danach nicht starten konnte; mit einem Helfer im Spiel lief das endlos | N4, diese Runde | unterbrochen wird nur für einen Auftrag, der übernehmen kann; sonst wird gefragt, wenn der fehlende Pool zurück ist |
+| Verlor eine Maschinengruppe Einheiten, galt ihre Schlange weiter als ausprobiert | N13, erster Teil | die Schlange gilt dann als nicht ausprobiert |
 
 ### Was offen ist
 
 | Thema | Stand |
 |---|---|
-| Reife | rund 6 500 Zeilen Bibliothek, 209 Tests in 4 s |
-| N13 | Ablaufen einer langen Schlange bleibt quadratisch. Weg: Regeln, die nur vom Token abhängen, geben einen Schlüssel an; die Schlange bleibt sortiert |
+| Reife | rund 6 800 Zeilen Bibliothek, 229 Tests in 7 s. `kernel.py` hat 716 von 720 Zeilen |
+| N13 | Abkürzungen greifen nicht bei spät gebundenen Aufträgen, Transporten, Material, in Modellen mit Erweiterungen und bei Regeln nach Fahrzeugposition |
 | N4 | Überstunden als Regel, Lose zusammenführen, Wahl des Fahrzeugs als Daten |
 | N16 | Ereignisse je Sekunde und großes Modell als Test |
 | N6 bis N9, N14, N15, N18, N20, N21 | offen wie in Abschnitt 9 |

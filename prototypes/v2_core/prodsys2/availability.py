@@ -10,7 +10,7 @@ Part of ``Sim`` (mixin).  Uses from the kernel: ``after``, ``go``,
 
 from __future__ import annotations
 
-from .runtime import EPS, INF, Run
+from .runtime import EPS, INF, Demand, Run
 from .tables import Pool
 from .time import Time
 
@@ -54,24 +54,49 @@ class Availability:
         demand goes back to the head of the queue with the time that is left, and the urgent demand
         starts on what the run gave back."""
         rule = self.policy.rule("preempt", pool.id)
-        if rule is None or pool.part:
+        if rule is None or pool.part or self.preempting:
             return
         runs = [r for r in pool.runs if r.paused == 0 and r.activity == "process" and not r.also
                 and r.d.held[:1] == [pool] and not r.d.move and r.d.k == len(r.d.phases) - 1
                 and not (r.d.opt.phases or r.d.opt.transfer or r.d.opt.acquire)]
-        urgent = next((d for d in self.policy.sequence(pool, list(pool.queue), self) if not d.started), None)
+        urgent = next((d for d in self.waiting(pool) if not d.started), None)
         run = rule(pool, urgent, runs, self) if runs and urgent is not None else None
-        if run is None or not self.pause(run):
+        if run is None or not self.takes_over(urgent, pool, run) or not self.pause(run):
             return
         d = run.d
         for p in run.pools:  # given back without waking anybody: the urgent demand is first
             p.runs.pop(run, None)
             p.free += d.opt.units if p is pool else self.need(p, d.token)
         d.sample, d.started, d.held, d.phases, d.k, d.alts, d.waiting = run.remaining, False, [], [], 0, None, -1
-        pool.queue.insert(0, d)
-        self.try_start(urgent, pool)
-        for p in run.pools:
-            self.wake(p)
+        self.enqueue(pool, d, first=True)
+        self.preempting = True  # one interruption at a time: what follows from it interrupts nothing
+        try:
+            if self.try_start(urgent, pool) is not True:
+                self.try_start(d, pool)  # it could not take over after all: the work goes on
+            for p in run.pools:
+                self.wake(p)
+        finally:
+            self.preempting = False
+
+    def takes_over(self, urgent: Demand, pool: Pool, run: Run) -> bool:
+        """Could the waiting demand start on what the run gives back?  Work is interrupted only for
+        a demand that needs nothing else: units of the pool, one pool of every claim group (none twice)."""
+        opt = urgent.alts[pool.id] if urgent.alts else urgent.opt
+        if (opt.phases or opt.acquire or opt.atomic or opt.mode not in (None, pool.mode)
+                or (opt.consumes and not urgent.staged) or opt.units > pool.free + run.d.opt.units):
+            return False
+        took: dict = {}
+        for group in opt.claims[1:]:
+            for p in map(self.pools.__getitem__, group):
+                back = self.need(p, run.d.token) if p in run.pools and p is not pool else 0
+                if not p.down and p.free + back - took.get(p.id, 0) >= self.need(p, urgent.token):
+                    took[p.id] = took.get(p.id, 0) + self.need(p, urgent.token)
+                    break
+            else:  # asked again when one of them is back
+                for pid in group:
+                    self.pools[pid].waiters[pool.id] = lambda: self.dispatch(pool)
+                return False
+        return True
 
     def _units_down(self, pool: Pool, reason: str, units: int) -> None:
         take = int(min(units, pool.free))
@@ -85,6 +110,7 @@ class Availability:
             for r in parked:
                 self.pause(r)
         pool.free -= take
+        pool.settled = False  # with fewer units, what waited may now hold the pool
         pool.part[reason] = [self.t, units, take, parked]
 
     def set_up(self, pool: Pool, reason: str) -> None:

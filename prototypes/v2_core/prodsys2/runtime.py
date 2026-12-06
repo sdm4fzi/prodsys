@@ -59,6 +59,7 @@ class Demand:
     node: Optional[str] = None  # node of the token's graph
     n: float = 0  # pieces in work (a transfer lot of the token)
     t: float = 0.0  # since when the demand exists
+    no: int = 0  # joined its queue as the no-th demand (negative: interrupted work, first again)
     ready: bool = False  # an extension holds the demand: done, waits for its turn
     chain: list = field(default_factory=list)  # phases of one transfer lot
     part: Optional[Token] = None  # transfer lot that waits to leave

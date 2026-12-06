@@ -88,6 +88,7 @@ def fork(sim, keep_log: bool = True):
     twin.det = type(twin.det)(float, {key(k): v for k, v in twin.det.items()})
     for p in twin.pools.values():
         p.waiters = {key(k): v for k, v in p.waiters.items()}
+        p.lanes = {key(k): v for k, v in p.lanes.items()}
     for typ, waiters in twin.stock_waiters.items():
         twin.stock_waiters[typ] = {key(k): v for k, v in waiters.items()}
     return twin

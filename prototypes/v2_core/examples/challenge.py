@@ -128,10 +128,10 @@ def long_queue() -> tuple:
     t = time.perf_counter()
     sim.run()
     off = time.perf_counter() - t
-    return ("works" if wall < 0.5 else "slow",
+    return ("works" if wall < 0.5 and off < 0.5 else "slow",
             f"{n} tokens arrive and wait: {wall:.2f} s - an arrival at a queue that cannot start is offered alone. "
-            f"The tool comes back and the queue runs off in {off:.2f} s: every start still asks the rule for the "
-            f"order of the whole queue (quadratic, noticeable from about 10 000 waiting at one machine)")
+            f"The tool comes back and the queue runs off in {off:.2f} s: it is kept in the order of its rule, "
+            f"a start looks at its head")
 
 
 PROBES = (rush_order, queue_time_limit, worker_speed, alternative_plans, traffic, batch_time_by_content, long_queue)

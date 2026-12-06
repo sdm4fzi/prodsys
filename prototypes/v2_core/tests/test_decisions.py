@@ -172,3 +172,20 @@ def test_the_checker_knows_the_new_families():
     assert any("workload" in f and "oven" in f for f in found)
     assert any("unknown rule 'always'; known: never, priority" in f for f in found)
     assert any("no token type 'q'" in f for f in found)
+
+
+def test_work_is_interrupted_only_for_a_demand_that_can_take_over():
+    """The rush order needs a setter who is busy elsewhere: interrupting the long job would stop the
+    machine for nothing.  (It used to interrupt, and with a helper in the game it never came back.)"""
+    pools = [Pool("m", at="a"), Pool("n", at="a"), Pool("setter", at="a")]
+    options = [Option("cut", (("m",),), Time(100)), Option("fine", (("m",), ("setter",)), Time(10)),
+               Option("else", (("n",), ("setter",)), Time(50))]
+    sim = Sim(pools, options, {"a": (0, 0)}, deterministic=True, policy=Rules(preempt={"m": "priority"}))
+    sim.release(Token("normal", "p", "a", ["cut"]))
+    sim.release(Token("other", "p", "a", ["else"]))
+    sim.release_at(5, Token("rush", "p", "a", ["fine"], priority=9))
+    sim.release_at(60, Token("rush2", "p", "a", ["fine"], priority=9))
+    sim.run()
+    work = [(r[5], r[0], r[1], r[10]) for r in sim.log if r[2] == "process" and r[5] != "other"]
+    # at 5 the setter is away: the job goes on.  At 50 he is back, and the rush order interrupts
+    assert work == [("normal", 0, 50, "interrupted"), ("rush", 50, 60, ""), ("rush2", 60, 70, ""), ("normal", 70, 120, "")]

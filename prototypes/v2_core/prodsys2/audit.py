@@ -74,6 +74,11 @@ def audit(sim) -> list[str]:
     for p in sim.pools.values():
         if p.free > p.capacity + EPS or p.free < -EPS:
             out.append(f"pool {p.id}: {p.free:g} units free of {p.capacity:g}")
+        lanes: dict = {}
+        for d in p.queue:
+            lanes.setdefault(sim.lane(d), []).append(d)
+        if lanes != p.lanes:
+            out.append(f"pool {p.id}: the lanes of its queue do not hold what waits ({len(p.queue)} wait)")
     if sim.open < 0:
         out.append(f"{sim.open} tokens are open: more finished than were released")
     return out

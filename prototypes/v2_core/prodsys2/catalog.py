@@ -113,7 +113,8 @@ def catalog() -> dict:
             "per": KEYED_BY.get(family, "pool") or "model",
             "default": DEFAULT.get(family) or next(iter(known)),
             **({"extension": owner} if owner else {}),
-            "rules": {n: {"doc": _first(fn.__doc__), **({"parameters": parameters(fn)} if parameters(fn) else {})}
+            "rules": {n: {"doc": _first(fn.__doc__), **({"parameters": parameters(fn)} if parameters(fn) else {}),
+                          **({"kept": True} if getattr(fn, "key", None) else {})}  # the queue is kept in this order
                       for n, fn in known.items()},
         }
     from .decisions import DECISIONS

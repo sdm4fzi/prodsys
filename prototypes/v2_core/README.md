@@ -24,6 +24,7 @@ prodsys2/              the library
   material.py          consume, produce, transfer lots, scrap, stock     (mixin of Sim)
   routing.py           route as list or graph, rework                    (mixin of Sim)
   arrivals.py          release, sources, service by use                  (mixin of Sim)
+  queues.py            the queue of a pool: its order, what is offered when (mixin of Sim)
   layout.py            places, links, distance table, regions
   policy.py            Policy: every decision the kernel asks for; Replay follows a plan
   rules.py             Rules: the same decisions as data (a word, or a word with parameters)
@@ -49,7 +50,7 @@ prodsys2/              the library
 schema/                model.schema.json, catalog.json: generated, a test fails when they are stale
 examples/              scenarios (use cases, review points, staged modelling, open challenges)
 tools/                 compare_v1.py, survey_v1.py (every v1 example against v2), export_viz.py
-tests/                 pytest, ~4 s; every simulation a test builds is audited
+tests/                 pytest, ~7 s; every simulation a test builds is audited
 viz/                   click dummy
 ```
 
@@ -192,7 +193,7 @@ rank(model, {"edd": log_a, "campaign": log_b})   # alternatives, cheapest first 
 
 | I want to ... | Do this | Kernel change |
 |---|---|---|
-| add a dispatching, routing or helper rule | one entry in `rules.py` (its keyword arguments are its parameters) | no |
+| add a dispatching, routing or helper rule | one entry in `rules.py` (its keyword arguments are its parameters); a sequence rule that sorts by a value of the waiting demand is written as that value: `by(sentence, key)` | no |
 | add a rule of an extension (bundle, depart, stops) | one entry in the extension's `rules` | no |
 | decide with code, an agent or a plan | subclass `Policy` (the validator marks the model "not portable") | no |
 | add a flow logic (curfew, kanban card, ...) | one file in `extensions/`: manifest + some of the eight hooks, switched on by a column or a setting | no |
@@ -220,17 +221,43 @@ subset of a closed list of hooks: `may_start, late_slot, started, phase_done, mo
 
 ## Cost and repeatability
 
-- A demand that cannot start says what it waits for (a pool, material, a shift, an extension) and is
-  offered again when that changes. An arrival at a pool whose queue could not start (`pool.settled`)
-  is therefore offered alone: 30 000 tokens piling up at a blocked machine cost 0.06 s, one try each.
-- A policy whose `sequence` leaves demands out (the plan that is followed, a line that waits for the
-  next body in sequence) is asked at every arrival: `Policy.holds_back`. A subclass with a `sequence`
-  of its own holds back unless it says that it only orders; the kernel refuses one that says so and
-  leaves work out.
-- Still quadratic: a long queue that runs off. Every start asks the rule for the order of the whole
-  queue (10 000 waiting at one machine: 1 s with the default rule, 7 s with `weighted`).
-- The same model and seed give the same log, row for row, in every process
-  (`tests/test_scale.py`): nothing is decided by where an object lies in memory.
+A long queue costs what happens in it, not its length (`queues.py`, `tests/test_scale.py`):
+
+- **An arrival is offered alone.** A demand that cannot start says what it waits for (a pool,
+  material, a shift, an extension) and is offered again when that changes. An arrival at a pool
+  whose queue could not start (`pool.settled`) is therefore the only one that is asked.
+- **The queue is kept in the order of its rule.** A sequence rule is a value of the waiting demand
+  (`Policy.key`: priority, due date, shortest work, what needs no changeover, the weighted score);
+  a start looks at the head of the queue. The queue is sorted again when the rule changes
+  (`Rules.set`, a what-if), when the pool changes its mode, or after `sim.resort()` - call it when
+  you change a waiting token.
+- **A pass asks no more than it must.** Demands of one option are a lane. If one of them lacks a pool
+  that any token of the option would lack, the rest of the lane is passed over: two machines, one
+  worker - the second in the queue finds no worker, and so would everybody behind it.
+
+| 10 000 tokens | before | now |
+|---|---|---|
+| pile up at a machine whose tool is missing | 3 000 took 2.25 s, quadratic | 0.04 s |
+| then run off, rule `priority` / `edd` / `weighted` | 1.0 s / 1.8 s / 9.1 s | 0.09 s / 0.09 s / 0.11 s |
+| two machines, one worker | 28 s | 0.14 s |
+| three machines, two jobs, two workers, `edd` | 11 s (with the first two savings in) | 0.2 s |
+
+These are savings, not decisions: `Sim.shortcuts = False` asks every waiting demand at every pass,
+and the log is the same, row for row - for every example and for plants drawn at random (machine
+groups, shared workers that fail, changeovers, material, transport, rush orders; a test).
+
+What is still asked one by one: demands that are more than their option (late-bound, moves,
+material to bring), every pool of a model that uses an extension with `may_start` (batch, tour,
+line, conveyor, paths), a policy with a `sequence` of its own, and rules that order by more of the
+state (`nearest_origin`: where the mover stands).
+
+A policy whose `sequence` leaves demands out (the plan that is followed, a line that waits for the
+next body in sequence) is asked at every arrival: `Policy.holds_back`. A subclass with a `sequence`
+of its own holds back, and is asked for the order at every pass, unless it says otherwise
+(`holds_back = False`, `key`); the kernel refuses one that says it only orders and leaves work out.
+
+The same model and seed give the same log, row for row, in every process: nothing is decided by
+where an object lies in memory.
 
 ## Conventions
 

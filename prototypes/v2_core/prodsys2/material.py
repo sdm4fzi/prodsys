@@ -26,7 +26,7 @@ class Material:
             if d.alts and not d.move:  # staging binds a late-bound step to this pool
                 for pid in d.alts:
                     if pid != primary.id:
-                        self.pools[pid].queue.remove(d)
+                        self.dequeue(self.pools[pid], d)
                 d.alts, d.opt = None, opt
             if not self.reserve(d, key, retry):
                 return False

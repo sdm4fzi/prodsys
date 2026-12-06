@@ -51,10 +51,10 @@ class Batch(Extension):
     def mates(self, d, opt, primary) -> list:
         """Demands that wait at the pool for the same row (and the same order)."""
         pure = len(opt.batch) > 2 and opt.batch[2] == "order"
-        return [e for e in primary.queue
-                if e is not d and not e.started and not e.move
-                and (e.alts[primary.id] if e.alts else e.opt) is opt
-                and (not pure or e.token.order == d.token.order)]
+        return sorted((e for e in primary.queue
+                       if e is not d and not e.started and not e.move
+                       and (e.alts[primary.id] if e.alts else e.opt) is opt
+                       and (not pure or e.token.order == d.token.order)), key=lambda e: e.no)  # as they came
 
     def may_start(self, d, opt, primary):
         if not opt.batch or d.move:
@@ -89,10 +89,10 @@ class Batch(Extension):
             e.started, e.n = True, e.token.qty
             if e.alts:
                 for pid in e.alts:
-                    sim.pools[pid].queue.remove(e)
+                    sim.dequeue(sim.pools[pid], e)
                 e.opt, e.alts = opt, None
             else:
-                primary.queue.remove(e)
+                sim.dequeue(primary, e)
             if opt.site == "primary":
                 sim.drop_slot(e.token)
             sim.policy.started(primary, e, sim)

@@ -164,3 +164,26 @@ def test_campaigns_are_a_sequence_rule(build):
         return len(rows(sim, "setup"))
 
     assert setups("fifo") == 6 and setups("same_mode") == 2
+
+
+def test_a_job_that_needs_two_of_a_group_takes_two(build):
+    """Two claim groups that name the same workers: the job needs two of them, not one of them twice."""
+    pools = [Pool("m", capacity=2, at="a"), Pool("w1", at="a"), Pool("w2", at="a"), Pool("crew", capacity=2, at="a")]
+    options = [Option("lift", (("m",), ("w1", "w2"), ("w1", "w2")), Time(5)),
+               Option("carry", (("m",), ("crew",), ("crew",)), Time(5))]
+    sim = build(pools, options, [tok(i, ["lift"]) for i in range(2)] + [tok(i, ["carry"], typ="q") for i in range(2)])
+    sim.run()
+    lift = [(r["t0"], sorted(r["pools"])) for r in rows(sim, "process", op="lift")]
+    assert lift == [(0, ["m", "w1", "w2"]), (5, ["m", "w1", "w2"])]
+    assert [r["t0"] for r in rows(sim, "process", op="carry")] == [0, 5]  # two units of the crew each
+
+
+def test_the_first_choice_of_a_group_does_not_block_the_next(build):
+    """Anybody may hold the part, only w1 may weld: if the first group took w1, the job would wait for ever."""
+    from prodsys2.rules import Rules
+
+    pools = [Pool("m", at="a"), Pool("w1", at="a"), Pool("w2", at="a")]
+    sim = build(pools, [Option("weld", (("m",), ("w1", "w2"), ("w1",)), Time(5))], [tok(1, ["weld"])],
+                policy=Rules(helper="first"))
+    sim.run()
+    assert [(r["t0"], sorted(r["pools"])) for r in rows(sim, "process")] == [(0, ["m", "w1", "w2"])]

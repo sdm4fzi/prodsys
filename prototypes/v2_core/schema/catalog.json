@@ -689,22 +689,28 @@
    "default": "priority",
    "rules": {
     "fifo": {
-     "doc": "first come, first served"
+     "doc": "first come, first served",
+     "kept": true
     },
     "lifo": {
-     "doc": "last come, first served"
+     "doc": "last come, first served",
+     "kept": true
     },
     "priority": {
-     "doc": "highest priority first, first come first served within one"
+     "doc": "highest priority first, first come first served within one",
+     "kept": true
     },
     "spt": {
-     "doc": "shortest work first"
+     "doc": "shortest work first",
+     "kept": true
     },
     "edd": {
-     "doc": "earliest due date first"
+     "doc": "earliest due date first",
+     "kept": true
     },
     "same_mode": {
-     "doc": "campaign: what needs no changeover first"
+     "doc": "campaign: what needs no changeover first",
+     "kept": true
     },
     "weighted": {
      "doc": "lowest score first: work x minutes + due x due date - priority x priority - waited x minutes waiting + setup if it needs a changeover",
@@ -714,10 +720,12 @@
       "work": 0.0,
       "waited": 0.0,
       "setup": 0.0
-     }
+     },
+     "kept": true
     },
     "shortest_trip": {
-     "doc": "mover: the shortest loaded trip first"
+     "doc": "mover: the shortest loaded trip first",
+     "kept": true
     },
     "nearest_origin": {
      "doc": "mover: the nearest pick-up first"

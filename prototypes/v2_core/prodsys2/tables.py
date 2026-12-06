@@ -86,11 +86,14 @@ class Pool:
     free: float = field(init=False)
     peak: int = field(default=0, init=False)  # most units ever in use
     uses: int = field(default=0, init=False)  # pieces worked with this pool
+    taken: int = field(default=0, init=False)  # times a unit of it was taken
     worked: float = field(default=0.0, init=False)  # minutes in runs (for charging / service by time)
-    queue: list = field(default_factory=list, init=False)  # arrived demands, this pool is primary
+    queue: list = field(default_factory=list, init=False)  # arrived demands, this pool is primary; in the order of its rule
     inbound: int = field(default=0, init=False)  # routed here, token still on its way
     waiters: dict = field(default_factory=dict, init=False)  # key -> callback, run on release
-    settled: bool = field(default=False, init=False)  # the whole queue was offered and nothing could start
+    settled: bool = field(default=False, init=False)  # the queue was offered and nothing could start
+    order: object = field(default=None, init=False)  # (key, mode) the queue is sorted by; no key: the rule orders it
+    lanes: dict = field(default_factory=dict, init=False)  # option -> its demands of the queue, in the same order
     runs: dict = field(default_factory=dict, init=False)  # running work that holds this pool, in the order it started
     down: dict = field(default_factory=dict, init=False)  # reason -> since
     part: dict = field(default_factory=dict, init=False)  # reason -> [since, units, taken free, parked runs]
