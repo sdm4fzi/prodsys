@@ -50,6 +50,7 @@ prodsys2/              the library
 schema/                model.schema.json, catalog.json: generated, a test fails when they are stale
 examples/              scenarios (use cases, review points, staged modelling, open challenges)
 tools/                 compare_v1.py, survey_v1.py (every v1 example against v2), export_viz.py
+                       bench_v1.py (run time against v1 by run length), sensitivity.py (sketch: where an improvement pays)
 tests/                 pytest, ~10 s; every simulation a test builds is audited
 viz/                   click dummy
 ```
@@ -76,6 +77,14 @@ From this folder, with the repository's virtual environment:
 
 ```bash
 ../../.venv/bin/python -m tools.survey_v1
+```
+
+```bash
+../../.venv/bin/python -m tools.bench_v1 report
+```
+
+```bash
+../../.venv/bin/python -m tools.sensitivity plant 14400 8
 ```
 
 ```bash

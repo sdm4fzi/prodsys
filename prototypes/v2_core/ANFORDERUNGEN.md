@@ -876,10 +876,51 @@ Alle drei gehören zu dem, was nach N13 noch einzeln gefragt wird. Zwei Fehler h
 
 Für Studien zählt die Zahl der Läufe: In 12 Prozessen rechnet v2 rund 8-mal so viele Läufe wie in einem (126 je Sekunde für das Beispielmodell über eine Woche). Eine Alternative von einem eingeschwungenen Zustand aus kostet 26 ms für die Kopie und 8 ms für einen Tag statt 255 ms für den Neustart mit 30 Tagen Vorlauf.
 
+### Optimierung, Studie und Sensitivität (Entwurf, nicht entschieden)
+
+**Was v1 hat.** NSGA-II, Simulated Annealing, Tabu-Suche und ein MILP für die Kapazität. Eine Lösung ist eine Kopie des v1-Datenmodells; die Operatoren (Maschine, Prozessmodul, Transportmittel hinzufügen, entfernen, verschieben; Steuerungs- und Routingregel wechseln) arbeiten nur auf diesem Datenmodell und reparieren es nach jedem Zug. Die Simulation hängt nur über die Bewertung daran: ein voller Lauf je Lösung und Seed, vier Kennzahlen als gewichtete Summe. Werker, Schichten, WIP-Grenze, Puffer und Losgrößen kann v1 nicht bewegen; eine Sensitivitäts- oder Engpassanalyse gibt es nicht.
+
+**Zwei Wege nach v2.**
+
+| Weg | Was bleibt, was sich ändert | Grenze |
+|---|---|---|
+| A, Brücke | Optimierer und Operatoren von v1 bleiben; nur die Bewertung rechnet über den Übersetzer mit v2. Jede Bewertung wird rund 7- bis 14-mal schneller | es bleibt bei dem, was v1 ausdrückt, und bei dem, was der Übersetzer abdeckt |
+| B, neu in v2 (Vorschlag) | Eine Lösung ist eine Liste von Änderungen an einem Basismodell (`scenario.apply`). Züge kommen aus `space(model)`, die Bewertung aus `evaluate(model, log, goal)`. Die Suchverfahren selbst sind unabhängig vom Modell und bleiben nutzbar | die Operatoren von v1 entfallen: „Maschine duplizieren“ ist `pools[x].capacity + 1` |
+
+**Studie als Daten.** Basismodell, Ziel, Hebel (welche Entscheidungen sich bewegen dürfen, mit Grenzen und einmaligen Kosten), Verfahren (alle Kombinationen, ein Hebel nach dem anderen, Suche) und Budget an Läufen. Was optimiert werden soll, ist dann ein Filter auf die Hebel:
+
+| Frage | Hebel |
+|---|---|
+| ganze Halle | alle |
+| einzelne Engpässe duplizieren | Kapazität der Pools, die `bottleneck` und `limits` zuoberst nennen |
+| Schichtmodell | Kalender: Fenster und Einheiten |
+| Zahl der Werker | Kapazität des Werker-Pools |
+| Rüsten | Reihenfolgeregel und Rüstzeiten |
+
+Die Rollen aus N3 trennen die beiden Fragen: Entscheidungen gehören in die Optimierung, Annahmen und Tatsachen (Prozesszeit, Rüstzeit, Reparaturdauer, Ausschuss) in die Sensitivität: Wo lohnt sich eine Verbesserung?
+
+**Sensitivität als Skizze** (`tools/sensitivity.py`, nicht Teil der Bibliothek): ein Hebel nach dem anderen, gleiche Seeds wie die Basis, Differenz je Seed. Am Werk der Modelltests, 10 Tage, 8 Seeds, 15 Hebel, 128 Läufe in 17 s:
+
+| Änderung | Ausstoß | Durchlaufzeit |
+|---|---|---|
+| Schicht des Werkers 60 min länger | +12,1 % (±1,6) | −18,1 % |
+| Sägezeit −10 % | +8,8 % (±1,3) | |
+| ein Werker mehr | +5,3 % | |
+| Reparaturdauer der Säge halbiert | +2,3 % | |
+| Fräszeit −10 % | 0,0 % (±1,3) | |
+| eine Säge mehr | 0,0 % | |
+
+Zwei Vorbehalte. Ein Hebel nach dem anderen sieht nicht, wohin der Engpass wandert: den besten Hebel setzen und neu rechnen. Und die Streuung bleibt bei 1 bis 3 %, obwohl die Seeds gepaart sind, weil ein Zufallsstrom alle Ziehungen bedient und eine Änderung jede spätere Ziehung verschiebt; ein Strom je Quelle macht kleine Wirkungen sichtbar (N14).
+
+**Was dafür fehlt:** Grenzen und Kosten je Hebel, ein Läufer für Studien (Wiederholungen, mehrere Prozesse, Vorlauf, Start aus einem Zustand: N14 und N2), ein Zufallsstrom je Quelle, die Studie als Datei.
+
+**Messung wiederholen:** `python -m tools.bench_v1 export`, dann `all` und `report`; die Zeilen dieser Messung stehen in `tools/bench_v1.jsonl`. `one v2` braucht nur die Standardbibliothek und läuft so auch auf einem anderen Interpreter.
+
 ### Was offen ist
 
 | Thema | Stand |
 |---|---|
+| Studie und Optimierung | Entwurf oben, nichts davon ist gebaut außer der Skizze `tools/sensitivity.py` |
 | Reife | rund 6 850 Zeilen Bibliothek, 242 Tests in 10 s. `kernel.py` hat 710 von 720 Zeilen |
 | N13 | Abkürzungen greifen nicht bei spät gebundenen Aufträgen, Transporten, Material, in Modellen mit Erweiterungen und bei Regeln nach Fahrzeugposition |
 | N4 | Überstunden als Regel, Lose zusammenführen, Wahl des Fahrzeugs als Daten |
@@ -901,6 +942,8 @@ Für Studien zählt die Zahl der Läufe: In 12 Prozessen rechnet v2 rund 8-mal s
 | `examples/challenge.py` | Fälle, die noch nicht gehen, als Proben |
 | `tools/compare_v1.py` | Vergleich v1 gegen v2, schreibt `compare_v1.json` |
 | `tools/survey_v1.py` | alle v1-Beispiele gegen v2, schreibt `survey_v1.json` |
+| `tools/bench_v1.py` | Laufzeit v1 gegen v2 nach Lauflänge, schreibt `bench_v1.jsonl`; dazu Profil und Läufe je Sekunde in mehreren Prozessen |
+| `tools/sensitivity.py` | Skizze: ein Hebel nach dem anderen, Wirkung auf Ausstoß und Durchlaufzeit |
 | `schema/` | `model.schema.json`, `catalog.json`: erzeugt mit `python -m prodsys2.catalog` |
 | `tools/export_viz.py` | Daten für den Rundgang |
 | `tests/` | 180 Tests, Ergebnisse der Szenarien als Referenz in `tests/golden/` |
