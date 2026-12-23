@@ -691,24 +691,61 @@ class Router:
                 return bool(getattr(res, "full", False))
             return all(getattr(p, "is_full", False) for p in input_ports)
 
+        def _candidate_process_ids(possible_requests: list["request.Request"]) -> list[str]:
+            """Process IDs under which the plan may list this request, in order.
+
+            Usually all candidates share one process. With capability matching
+            they do not: a transport whose product requests a
+            ``RequiredCapabilityProcess`` is offered by several link transports
+            (e.g. one per vehicle class), so each candidate carries its own
+            offered process ID, and a plan may also have been written with the
+            requested (capability) process ID.  All of them are tried.
+            """
+            ids: list[str] = []
+            for r in possible_requests:
+                proc = getattr(r, "process", None)
+                pid = getattr(getattr(proc, "data", None), "ID", None)
+                if pid and pid not in ids:
+                    ids.append(pid)
+            if possible_requests[0].request_type == request.RequestType.TRANSPORT:
+                item = possible_requests[0].requesting_item
+                tp = getattr(getattr(item, "data", None), "transport_process", None)
+                if isinstance(tp, str) and tp not in ids:
+                    ids.append(tp)
+            return ids
+
+        def _scheduled_queue(
+            product_id: str,
+            process_ids: list[str],
+            possible_requests: list["request.Request"],
+        ):
+            """The plan's queue for this request: prefer one whose head resource is available."""
+            available = {r.resource.data.ID for r in possible_requests}
+            first_found = None
+            best = None
+            for pid in process_ids:
+                dq = schedule_map.get((product_id, pid))
+                if not dq:
+                    continue
+                if first_found is None:
+                    first_found = dq
+                if dq[0][1] in available and (best is None or dq[0][0] < best[0][0]):
+                    best = dq
+            return best if best is not None else first_found
+
         def schedule_based_routing_heuristic(possible_requests: list["request.Request"]):
             if not schedule_map or not possible_requests:
                 fallback_heuristic(possible_requests)
                 return
 
             requesting_item = possible_requests[0].requesting_item
-            process_id = (
-                possible_requests[0].process.data.ID
-                if hasattr(possible_requests[0].process, "data")
-                else None
-            )
-            if not requesting_item or not process_id:
+            process_ids = _candidate_process_ids(possible_requests)
+            if not requesting_item or not process_ids:
                 fallback_heuristic(possible_requests)
                 return
 
             product_id = requesting_item.data.ID
-            schedule_key = (product_id, process_id)
-            scheduled_dq = schedule_map.get(schedule_key)
+            scheduled_dq = _scheduled_queue(product_id, process_ids, possible_requests)
             if not scheduled_dq:
                 fallback_heuristic(possible_requests)
                 return

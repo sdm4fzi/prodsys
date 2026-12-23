@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING, Dict, List, Tuple
 import logging
 
 from prodsys.factories import primitive_factory
+from prodsys.models.dependency_data import DependencyType
 from prodsys.models.source_data import RoutingHeuristic
 from prodsys.simulation import request, process
 
@@ -92,6 +93,8 @@ class ProcessMatcher:
         self.dependency_factory = dependency_factory
         self.route_cache: Dict[Tuple[str, str, str], request.Request] = {}
         self.reachability_cache: Dict[Tuple[str, str], bool] = {}
+        #: allowed transport resource IDs per location (``transport_access`` dependencies)
+        self.transport_access: Dict[str, set] = {}
 
         # Compatibility tables for resources and processes
         self.production_compatibility: dict[
@@ -520,6 +523,39 @@ class ProcessMatcher:
         if (resource, process) not in self.transport_compatibility[key]:
             self.transport_compatibility[key].append((resource, process))
 
+    def _transport_access_by_location(
+        self, locations: List[Locatable]
+    ) -> Dict[str, set]:
+        """Allowed transport resource IDs per location with ``transport_access`` dependencies.
+
+        Locations without such a dependency are unrestricted and not listed.
+        Several dependencies on one location intersect.
+        """
+        access: Dict[str, set] = {}
+        for location in locations:
+            for dependency_id in getattr(location.data, "dependency_ids", None) or []:
+                try:
+                    data = self.dependency_factory.get_dependency(dependency_id).data
+                except ValueError:
+                    continue
+                if data.dependency_type != DependencyType.TRANSPORT_ACCESS:
+                    continue
+                allowed = set(data.allowed_resources)
+                loc_id = location.data.ID
+                access[loc_id] = access[loc_id] & allowed if loc_id in access else allowed
+        return access
+
+    @staticmethod
+    def _transport_access_allows(
+        access: Dict[str, set], origin: Locatable, target: Locatable, resource_id: str
+    ) -> bool:
+        """Whether the transport resource may pick up at ``origin`` and deliver to ``target``."""
+        for location in (origin, target):
+            allowed = access.get(location.data.ID)
+            if allowed is not None and resource_id not in allowed:
+                return False
+        return True
+
     def _handle_required_capability_process(
         self,
         transport_request: request.Request,
@@ -733,6 +769,13 @@ class ProcessMatcher:
         
         movable_resources = self.resource_factory.get_movable_resources()
         logger.info(f"Found {len(movable_resources)} movable transport resources")
+
+        # Ports (or other locations) that only some transport resources may serve
+        self.transport_access = self._transport_access_by_location(all_locations)
+        if self.transport_access:
+            logger.info(
+                f"Transport access restricted at {len(self.transport_access)} locations"
+            )
         
         compatibility_count = 0
         route_failure_count = 0
@@ -790,6 +833,12 @@ class ProcessMatcher:
                                 match_failures += 1
                                 continue
                             
+                            if self.transport_access and not self._transport_access_allows(
+                                self.transport_access, origin, target, transport_resource.data.ID
+                            ):
+                                match_failures += 1
+                                continue
+
                             matches_found += 1
                             routes_checked += 1
                             
