@@ -98,6 +98,15 @@ class DependencyFactory:
                 raise ValueError(f"Primitive with ID {dependency_data.required_entity} not found.") from e  
         elif dependency_data.dependency_type == DependencyType.LOT:
             pass
+        elif dependency_data.dependency_type == DependencyType.TRANSPORT_ACCESS:
+            unknown = [
+                rid for rid in dependency_data.allowed_resources
+                if rid not in self.resource_factory.all_resources
+            ]
+            if unknown:
+                raise ValueError(
+                    f"Transport access dependency {dependency_data.ID}: unknown resources {unknown}"
+                )
         else:
             raise ValueError(f"Invalid dependency type for {dependency_data.dependency_type}: {dependency_data.dependency_type}")
 

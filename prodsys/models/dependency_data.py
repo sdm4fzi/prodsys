@@ -22,6 +22,7 @@ class DependencyType(str, Enum):
     - ASSEMBLY: Dependency on an assembly. A primitive or product needed for an assembly process.
     - DISASSEMBLY: Dependency on a disassembly. A primitive or product created by an disassembly process.
     - LOT: Dependency on a lot. For example, a lot needed for a production process (e.g. a lot of screws) or a work piece carrier for a transport process.
+    - TRANSPORT_ACCESS: Restriction of a port: only the listed transport resources may load or unload there (e.g. only AGVs may deliver to a station's input).
     """
     PROCESS = "process"
     RESOURCE = "resource"
@@ -29,6 +30,7 @@ class DependencyType(str, Enum):
     ASSEMBLY = "assembly"
     DISASSEMBLY = "disassembly"
     LOT = "lot"
+    TRANSPORT_ACCESS = "transport_access"
 
 class DependencyData(CoreAsset):
     dependency_type: DependencyType
@@ -202,6 +204,50 @@ class LotDependencyData(DependencyData):
         return md5("".join(parts).encode("utf-8")).hexdigest()
 
 
+class TransportAccessDependencyData(DependencyData):
+    """
+    Restricts which transport resources may serve a port.
+
+    Attached to a port (queue) via its ``dependency_ids``.  A transport whose
+    origin or target is that port may only be done by one of
+    ``allowed_resources``: at a station's output port this limits who may pick
+    up, at its input port who may deliver.  Vehicles of different speed get
+    their own transport process (own time model); products request them via a
+    capability (``RequiredCapabilityProcess``).  Several such dependencies on
+    one port intersect.
+
+    Args:
+        allowed_resources (List[str]): IDs of the transport resources allowed at the port.
+    """
+
+    allowed_resources: List[str]
+    dependency_type: Literal[DependencyType.TRANSPORT_ACCESS] = DependencyType.TRANSPORT_ACCESS
+
+    def hash(self, adapter: ProductionSystemData) -> str:
+        """
+        Function to hash the transport access dependency.
+
+        Returns:
+            str: Hash of the transport access dependency.
+        """
+        return md5(
+            "".join([self.dependency_type.value, *sorted(self.allowed_resources)]).encode("utf-8")
+        ).hexdigest()
+
+    model_config = ConfigDict(
+        json_schema_extra={
+            "examples": [
+                {
+                    "ID": "access_agv_only",
+                    "description": "Only AGVs may load or unload here",
+                    "allowed_resources": ["agv_1", "agv_2"],
+                    "dependency_type": "transport_access",
+                }
+            ]
+        }
+    )
+
+
 class LinkLotEntry(BaseModel):
     """One per-link override of the lot size on a :class:`LinkLotDependencyData`.
 
@@ -310,6 +356,7 @@ DEPENDENCY_TYPES = Union[
     ToolDependencyData,
     AssemblyDependencyData,
     DisassemblyDependencyData,
+    TransportAccessDependencyData,
     LinkLotDependencyData,
     LotDependencyData,
 ]

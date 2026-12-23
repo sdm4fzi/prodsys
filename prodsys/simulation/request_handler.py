@@ -10,7 +10,9 @@ import simpy
 from prodsys.models.dependency_data import DependencyType
 from prodsys.simulation.dependency import DependedEntity, Dependency
 from prodsys.simulation.process import DependencyProcess, ProcessModelProcess
-from prodsys.simulation.process_matcher import ProcessMatcher
+from prodsys.simulation.process_matcher import ProcessMatcher, TransportCompatibilityKey
+from prodsys.models.port_data import PortInterfaceType
+from prodsys.models.processes_data import RequiredCapabilityProcessData
 from prodsys.simulation.entities.entity import EntityType
 
 logger = logging.getLogger(__name__)
@@ -186,6 +188,9 @@ class RequestHandler:
         possible_resources_and_processes = self.process_matcher.get_compatible(
             next_possible_processes
         )
+        possible_resources_and_processes = self._drop_transport_unreachable(
+            entity, possible_resources_and_processes
+        )
         resources = {}
         for resource, process_instance in possible_resources_and_processes:
             resource_id = resource.data.ID
@@ -217,6 +222,74 @@ class RequestHandler:
         self.request_infos[request_info_key] = request_info
         self.pending_resource_requests.append(request_info_key)
         return request_info
+
+    def _drop_transport_unreachable(
+        self,
+        entity: Union[product.Product, primitive.Primitive],
+        candidates: List[tuple],
+    ) -> List[tuple]:
+        """Keep only production candidates the entity can be transported to.
+
+        Applies when the model restricts transports with ``transport_access``
+        dependencies, or when the product's transport is a capability
+        (several transport processes, e.g. one per vehicle type, each with its
+        own links): then which transporter may serve a hop depends on origin
+        and target, so a station that does the next process may be out of
+        reach from where the product stands.  Routing the product there would
+        fail later with "No resource available for transport".
+
+        The check reads the same ``transport_compatibility`` table the transport
+        request uses.  A candidate is kept when the product already sits at one
+        of its ports or any of its input ports is reachable.  If no candidate is
+        reachable, the list is returned unchanged so the behaviour (and the
+        error message) stays as before.
+        """
+        transport_process = getattr(entity, "transport_process", None)
+        if not getattr(self.process_matcher, "transport_access", None) and not isinstance(
+            getattr(transport_process, "data", None), RequiredCapabilityProcessData
+        ):
+            return candidates
+        origin = getattr(entity, "_current_locatable", None)
+        if transport_process is None or origin is None or not candidates:
+            return candidates
+        signature = transport_process.get_process_signature()
+        table = self.process_matcher.transport_compatibility
+        origin_id = origin.data.ID
+        reachable_cache: Dict[str, bool] = {}
+
+        def reachable(resource: resources.Resource) -> bool:
+            rid = resource.data.ID
+            if rid in reachable_cache:
+                return reachable_cache[rid]
+            ports = list(getattr(resource, "ports", None) or [])
+            ok = any(p is origin for p in ports)
+            if not ok:
+                for p in ports:
+                    iface = getattr(p.data, "interface_type", None)
+                    if iface not in (
+                        PortInterfaceType.INPUT,
+                        PortInterfaceType.INPUT_OUTPUT,
+                    ):
+                        continue
+                    key = TransportCompatibilityKey(
+                        origin_id=origin_id,
+                        target_id=p.data.ID,
+                        process_signature=signature,
+                    )
+                    if table.get(key):
+                        ok = True
+                        break
+            reachable_cache[rid] = ok
+            return ok
+
+        kept = [(res, proc) for res, proc in candidates if reachable(res)]
+        if not kept:
+            logger.warning(
+                f"No station for the next process of {entity.data.ID} is reachable by "
+                f"transport from {origin_id}; keeping all candidates."
+            )
+            return candidates
+        return kept
 
     def add_transport_request(
         self,
